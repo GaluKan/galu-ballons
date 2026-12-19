@@ -1,0 +1,24 @@
+rules_version = '2';
+// Règles Firestore pour Galu Ballons
+// - claims/{pseudo} : un @ = un token (seule l'empreinte SHA-256 est stockée)
+// - vaults / states / cmds : rangés sous un identifiant secret calculé à partir du @ et du token
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    match /claims/{u} {
+      allow get: if true;            // savoir si un @ est déjà réservé
+      allow list: if false;          // impossible de lister tous les @
+      allow create: if request.resource.data.keys().hasOnly(['hash', 'createdAt'])
+                    && request.resource.data.hash is string;
+      // changer de token : il faut prouver qu'on connaît l'ancien
+      allow update: if request.resource.data.keys().hasOnly(['hash', 'createdAt', 'proof', 'rotatedAt'])
+                    && hashing.sha256(request.resource.data.proof).toBase64() == resource.data.hash;
+      allow delete: if false;
+    }
+
+    match /{col}/{id} {
+      allow get, write: if col in ['vaults', 'states', 'cmds'] && id.matches('^[a-f0-9]{64}$');
+      allow list: if false;
+    }
+  }
+}

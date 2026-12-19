@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galu Ballons</title>
+<meta name="claude:search" content="Jeu interactif pour live TikTok où les spectateurs éclatent des ballons en envoyant des cadeaux : chaque pièce donne une chance. Un éditeur permet de choisir le cadeau caché dans chaque ballon, sa rareté et les probabilités, avec un aperçu de l'overlay 1920x1080, un simulateur de cadeaux et l'historique des gagnants. Ballons colorés qui flottent et explosent en confettis, style fête foraine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff3f6,#1a0f15);--panel:light-dark(#fff,#26161f);--ink:light-dark(#2b0f1d,#fcedf3);--mute:light-dark(#80566a,#c9a5b6);--line:light-dark(#f2d2de,#41283a);--hot:#ff2e6e;--sky:#22b4ff;--sun:#ffc531}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Baloo 2',Nunito,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--hot);color:#fff;font-weight:800}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input,select{background:var(--bg);border:2px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px clamp(16px,3vw,32px);background:var(--hot);color:#fff}
+header h1{font-size:34px}
+header .tag{font-size:13px;font-weight:800;background:#fff3;border-radius:99px;padding:4px 12px}
+header .me{margin-left:auto;font-weight:800}
+</style>
+<header id="top"><h1>🎈 Galu Ballons</h1><span class="tag" id="modeTag"></span><span class="me" id="meTag"></span></header>
+
+<style>
+.login{max-width:520px;margin:48px auto;padding:0 16px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:22px}
+.login h2{font-size:40px;margin-bottom:8px}
+.login p{color:var(--mute);margin:0 0 16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+.err{color:var(--hot);font-weight:800;min-height:24px;margin-top:8px}
+</style>
+<section class="login" id="loginView" hidden>
+  <div class="card">
+    <h2>Ton jeu, ton @</h2>
+    <p>Entre ton @ TikTok. La première fois, il est réservé pour toi avec un token secret. Ensuite, ce @ ne peut plus être utilisé sans ce token.</p>
+    <form id="fUser" class="row">
+      <input id="inUser" placeholder="@tonpseudo" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button>Continuer</button>
+    </form>
+    <form id="fToken" class="row" hidden style="margin-top:12px">
+      <input id="inToken" placeholder="GALU-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button>Déverrouiller</button>
+    </form>
+    <div id="claimBox" hidden style="margin-top:12px">
+      <p id="claimTxt"></p>
+      <button id="btnClaim">Réserver ce @ pour moi</button>
+    </div>
+    <div class="err" id="loginErr"></div>
+  </div>
+</section>
+
+<style>
+.app{display:grid;gap:20px;padding:20px clamp(16px,3vw,32px);max-width:1500px;margin:0 auto}
+@media(min-width:1000px){.app{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.pvcol{position:sticky;top:16px}}
+.pv{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#22121b radial-gradient(#ffffff14 1.5px,transparent 1.5px) 0 0/22px 22px}
+.pvbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;color:var(--mute);font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 12px;font-weight:800;font-size:13px;background:var(--line);color:var(--ink)}
+.pill.ok{background:#00c48c;color:#04261a}.pill.wait{background:var(--sun);color:#3a2a00}
+</style>
+<main class="app" id="appView" hidden>
+  <div class="pvcol">
+    <div class="pv" id="pv"></div>
+    <div class="pvbar"><span class="pill" id="pvLive">Live non connecté</span><span class="pill" id="pvOv"></span><span id="pvRound"></span></div>
+  </div>
+
+  <style>
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+  .tabs button{flex:none;background:transparent;color:var(--ink);border:2px solid var(--line)}
+  .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .pane{margin-top:12px}
+  .pane h3{font-size:26px;margin-bottom:6px}
+  .hint{color:var(--mute);font-size:14px;margin:4px 0 14px}
+  label.f{display:block;font-weight:800;font-size:14px;margin:12px 0 4px}
+  .bls{display:grid;gap:8px}
+  .bl-row{display:grid;grid-template-columns:44px 64px minmax(0,1fr) 72px 56px 44px;gap:6px;align-items:center}
+  .bl-row input[type=color]{padding:2px;height:44px}
+  .bl-row .pct{font-weight:800;text-align:right;font-size:14px}
+  .bl-row .x{padding:0;background:transparent;color:var(--mute);border:2px solid var(--line)}
+  .bl-head{font-size:12px;color:var(--mute);font-weight:800}
+  @media(max-width:560px){.bl-row{grid-template-columns:44px 56px minmax(0,1fr) 44px;}.bl-row .w{grid-column:2/4}.bl-row .pct{grid-column:4;text-align:center}.bl-head{display:none}}
+  .odds{display:grid;gap:6px;margin-top:8px}
+  .odds div{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:14px}
+  .bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--hot)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{background:var(--sky);color:#00263a}
+  .win{display:grid;gap:6px;max-height:420px;overflow:auto}
+  .win div{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:8px 12px;font-size:15px}
+  .win small{margin-left:auto;color:var(--mute)}
+  .warn{background:light-dark(#fff1c9,#3a2c05);border:2px solid var(--sun);border-radius:14px;padding:12px 14px;font-size:15px}
+  code.lnk{display:block;background:var(--bg);border:2px dashed var(--line);border-radius:10px;padding:10px;overflow-wrap:anywhere;font-size:13px;filter:blur(5px);transition:filter .2s}
+  code.lnk.show{filter:none}
+  ol{padding-left:20px}ol li{margin:4px 0}
+  .ck{display:flex;gap:10px;align-items:center;font-weight:700;margin:10px 0}.ck input{width:22px;min-height:22px;height:22px}
+  </style>
+  <div class="card">
+    <div class="tabs" role="tablist" id="tabs"></div>
+
+    <section class="pane" data-pane="ballons">
+      <h3>Les ballons et leurs cadeaux</h3>
+      <p class="hint">Le poids fixe la rareté : plus il est haut, plus ce ballon a de chances d'éclater en premier. Les cadeaux de départ sont des exemples à remplacer.</p>
+      <label class="f" for="cTitle">Titre affiché</label><input id="cTitle" data-c="title">
+      <div class="bl-row bl-head" style="margin-top:14px"><span>Couleur</span><span>Emoji</span><span>Cadeau</span><span>Poids</span><span>Chance</span><span></span></div>
+      <div class="bls" id="bls"></div>
+      <div class="row" style="margin-top:12px"><button id="addB">+ Ajouter un ballon</button><button class="ghost" id="shufB">Mélanger l'ordre</button><button class="ghost" id="resetB">Nouvelle manche</button></div>
+    </section>
+
+    <section class="pane" data-pane="regles" hidden>
+      <h3>Règles du hasard</h3>
+      <p class="hint">Chaque pièce envoyée = une tentative indépendante, tirée avec le générateur sécurisé du navigateur.</p>
+      <label class="f" for="rChance">Chance d'éclater un ballon, par pièce (%)</label><input id="rChance" data-r="chance" type="number" min="0" max="100" step="0.01">
+      <div class="odds" id="odds"></div>
+      <label class="f" for="rMax">Ballons max éclatés par un seul cadeau (0 = illimité)</label><input id="rMax" data-r="maxPops" type="number" min="0" step="1">
+      <label class="f" for="rMin">Pièces minimum pour participer</label><input id="rMin" data-r="minCoins" type="number" min="1" step="1">
+      <label class="f" for="rMode">Contenu des ballons</label>
+      <select id="rMode" data-r="mode"><option value="mystery">Mystère (révélé quand il éclate)</option><option value="visible">Visible sur chaque ballon</option></select>
+      <label class="ck"><input type="checkbox" id="rAuto" data-r="autoReset"> Regonfler tout seul quand tous les ballons ont éclaté</label>
+      <label class="f" for="rDelay">Délai avant la nouvelle manche (secondes)</label><input id="rDelay" data-r="resetDelay" type="number" min="3" step="1">
+      <label class="ck"><input type="checkbox" id="rSound" data-r="sound"> Son « pop » à l'éclatement</label>
+      <label class="f" for="rBg">Fond de l'overlay</label>
+      <select id="rBg" data-r="bg"><option value="transparent">Transparent</option><option value="#1a0f15">Sombre</option><option value="#00ff00">Vert (incrustation)</option></select>
+    </section>
+
+    <section class="pane" data-pane="test" hidden>
+      <h3>Tester sans live</h3>
+      <p class="hint" id="testHint"></p>
+      <label class="f" for="tUser">Pseudo du spectateur</label><input id="tUser" value="spectateur_test">
+      <label class="f">Envoyer un cadeau de…</label>
+      <div class="chips" id="tChips"></div>
+      <div class="row" style="margin-top:10px"><input id="tCoins" type="number" min="1" placeholder="Autre nombre de pièces"><button id="tSend">Envoyer</button></div>
+    </section>
+
+    <section class="pane" data-pane="live" hidden>
+      <h3>Connexion au live</h3>
+      <p class="hint">Le jeu détecte ton live tout seul : il réessaie toutes les 30 secondes et se branche dès que tu démarres.</p>
+      <label class="f">Compte TikTok</label><input id="lUser" disabled>
+      <label class="f" for="lKey">Clé API Euler Stream (facultative, conseillée)</label><input id="lKey" type="password" autocomplete="off" placeholder="Colle ta clé ici">
+      <p class="hint">Compte gratuit sur eulerstream.com, puis copie la clé depuis leur tableau de bord.</p>
+      <h3 style="margin-top:18px">Lien pour TikTok Live Studio</h3>
+      <div class="warn">🔒 Ce lien ouvre ton jeu. Ne le montre jamais en live et ne le partage pas.</div>
+      <code class="lnk" id="ovLink" style="margin-top:10px"></code>
+      <div class="row" style="margin-top:10px"><button id="cpLink">Copier le lien</button><button class="ghost" id="shLink">Afficher</button></div>
+      <ol class="hint"><li>Dans Live Studio : Ajouter une source → Lien (navigateur).</li><li>Colle le lien, taille 1920 × 1080.</li><li>Mets la source au-dessus de ta caméra ou de ton jeu.</li></ol>
+    </section>
+
+    <section class="pane" data-pane="gagnants" hidden>
+      <h3>Gagnants</h3>
+      <p class="hint" id="winHint"></p>
+      <div class="win" id="win"></div>
+      <div class="row" style="margin-top:12px"><button class="ghost" id="cpWin">Copier la liste</button><button class="ghost" id="clrWin">Vider l'historique</button></div>
+    </section>
+
+    <section class="pane" data-pane="securite" hidden>
+      <h3>Sécurité du compte</h3>
+      <p class="hint" id="secTxt"></p>
+      <div class="warn">⚠️ Ton token ne doit jamais être partagé : avec lui, n'importe qui peut modifier tes ballons, tes cadeaux et tes chances.</div>
+      <div class="row" style="margin-top:12px"><button id="rotB">Générer un nouveau token</button><button class="ghost" id="outB">Se déconnecter de cet appareil</button></div>
+      <p class="hint" style="margin-top:12px">Un nouveau token annule l'ancien et change le lien de l'overlay : pense à le recoller dans Live Studio.</p>
+    </section>
+  </div>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:50}
+.modal .card{max-width:520px;width:100%}
+.modal h2{font-size:32px;margin-bottom:10px}
+.tok{font:800 clamp(20px,5vw,28px)/1.2 ui-monospace,Menlo,monospace;letter-spacing:.04em;text-align:center;background:var(--bg);border:3px solid var(--hot);border-radius:14px;padding:16px;margin:12px 0;overflow-wrap:anywhere;user-select:all}
+.modal ul{padding-left:20px;margin:8px 0}.modal li{margin:5px 0}
+.snack{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:800;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.snack.on{opacity:1}
+</style>
+<div class="modal" id="tokModal" hidden>
+  <div class="card">
+    <h2 id="tokTitle">Voici ton token</h2>
+    <div class="tok" id="tokVal"></div>
+    <button id="tokCopy" style="width:100%">Copier le token</button>
+    <div class="warn" style="margin-top:14px">
+      <b>⚠️ Ne partage jamais ce token</b>
+      <ul>
+        <li>Ne le donne à personne, même à quelqu'un qui dit venir de TikTok ou de ton agence.</li>
+        <li>Ne le montre jamais en live ni en capture d'écran.</li>
+        <li>Avec lui, n'importe qui peut modifier ton jeu, tes cadeaux et tes chances.</li>
+        <li>Note-le dans un endroit sûr : sans lui, tu ne pourras plus ouvrir ce jeu sur un autre appareil.</li>
+      </ul>
+    </div>
+    <label class="ck"><input type="checkbox" id="tokOk"> J'ai noté mon token et je ne le partagerai avec personne</label>
+    <button id="tokGo" disabled style="width:100%">Continuer</button>
+  </div>
+</div>
+<div class="snack" id="snack"></div>
+
+<style>
+/* Scène 1920×1080 : overlay et aperçu */
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;font-family:'Baloo 2',Nunito,sans-serif;color:#fff;overflow:hidden}
+.stage .tt{position:absolute;top:34px;left:0;right:0;text-align:center}
+.stage .tt b{display:block;font-size:84px;line-height:1;text-shadow:0 5px 0 #b3003c,0 10px 30px #0008}
+.stage .tt span{display:inline-block;margin-top:14px;font-size:32px;font-weight:800;background:#fff;color:#2b0f1d;border-radius:99px;padding:4px 26px;box-shadow:0 6px 0 #ff2e6e}
+.stage .chip{position:absolute;top:40px;left:40px;font:800 26px Nunito,sans-serif;background:#000a;border-radius:99px;padding:8px 22px}
+.stage .chip.on{background:#00c48c;color:#04261a}
+.stage .field{position:absolute;left:90px;right:90px;top:250px;bottom:150px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:26px 44px}
+.stage .b{position:relative;width:var(--s);height:calc(var(--s)*1.42);animation:fl 4.2s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes fl{50%{transform:translateY(-18px) rotate(2deg)}}
+.stage .b svg{width:100%;height:100%;color:var(--c);overflow:visible;filter:drop-shadow(0 12px 14px #0006)}
+.stage .b .in{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:calc(var(--s)*.36);line-height:1;text-shadow:0 3px 8px #0007}
+.stage .b .lb{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);white-space:nowrap;max-width:calc(var(--s)*1.5);overflow:hidden;text-overflow:ellipsis;font:800 calc(var(--s)*.13) Nunito,sans-serif;background:#fff;color:#2b0f1d;border-radius:99px;padding:2px 14px}
+.stage .b.pop svg .body{opacity:0}
+.stage .b.pop .in{top:26%;font-size:calc(var(--s)*.44)}
+.stage .b.pop .lb{background:#ff2e6e;color:#fff}
+.stage .b.boom svg .body{animation:boom .45s ease-out}
+@keyframes boom{0%{opacity:1;transform:scale(1)}40%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:scale(1.6)}}
+.stage .b svg .body{transform-box:fill-box;transform-origin:center}
+.stage .feed{position:absolute;left:40px;bottom:36px;display:flex;gap:14px;flex-wrap:wrap;max-width:1840px}
+.stage .feed div{font:800 26px Nunito,sans-serif;background:#000a;border-radius:99px;padding:6px 20px}
+.stage .banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.4);opacity:0;background:#fff;color:#2b0f1d;border-radius:40px;border:10px solid #ff2e6e;padding:30px 70px;text-align:center;box-shadow:0 30px 80px #000a;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .25s;z-index:5;max-width:1500px}
+.stage .banner.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+.stage .banner b{display:block;font-size:90px;line-height:1;color:#ff2e6e}
+.stage .banner span{display:block;font-size:56px;line-height:1.15;margin-top:10px}
+.stage .toast{position:absolute;left:50%;top:200px;transform:translateX(-50%);font:800 34px Nunito,sans-serif;background:#000c;border-radius:99px;padding:10px 32px;opacity:0;transition:opacity .25s;white-space:nowrap;z-index:4}
+.stage .toast.on{opacity:1}
+.stage .cf{position:absolute;width:18px;height:28px;border-radius:4px;z-index:3;pointer-events:none}
+body.ov{background:transparent;overflow:hidden}
+body.ov header,body.ov .snack{display:none}
+#ovRoot{position:fixed;inset:0;overflow:hidden}
+</style>
+<div id="ovRoot" hidden></div>
+
+<script>
+{
+/* ---------- Config Firebase (publique par nature : la sécurité vient des règles Firestore) ---------- */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyByYcW3TTI-5uqtFF4LAoRT2Z_2YOAkSIk",
+  authDomain: "galu-ballons.firebaseapp.com",
+  projectId: "galu-ballons",
+  storageBucket: "galu-ballons.firebasestorage.app",
+  messagingSenderId: "946662397886",
+  appId: "1:946662397886:web:920b4690fba8c46b820bef"
+};
+// En ligne sur GitHub/GitLab Pages (ou avec ?online) ; sinon mode démo local
+const FIREBASE = /\.(github|gitlab)\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('online') ? FIREBASE_CONFIG : null;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
+const uid = () => Math.floor(rnd() * 2 ** 32).toString(36) + Math.floor(rnd() * 2 ** 32).toString(36);
+const clean = o => JSON.parse(JSON.stringify(o));
+const pct = x => (+x || 0).toLocaleString('fr-FR', {maximumFractionDigits: 2}) + ' %';
+const normU = s => String(s || '').trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._]/g, '');
+async function sha(s, hex) {
+  const u = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+  return hex ? [...u].map(x => x.toString(16).padStart(2, '0')).join('') : btoa(String.fromCharCode(...u));
+}
+function newToken() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint32Array(12);
+  crypto.getRandomValues(a);
+  const s = [...a].map(x => A[x % 32]).join('');
+  return `GALU-${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`;
+}
+const vaultId = (u, t) => sha(u + '|' + t, true);
+function snack(t) { const s = $('#snack'); s.textContent = t; s.classList.add('on'); clearTimeout(snack.t); snack.t = setTimeout(() => s.classList.remove('on'), 2200); }
+async function copy(t) { try { await navigator.clipboard.writeText(t); snack('Copié !'); } catch { snack('Copie refusée : sélectionne le texte à la main'); } }
+
+/* ---------- Stockage : démo locale ou Firebase ---------- */
+function localStore() {
+  const subs = {};
+  const get = k => { try { return JSON.parse(localStorage.getItem('gb:' + k)); } catch { return null; } };
+  const put = (k, v) => { try { localStorage.setItem('gb:' + k, JSON.stringify(v)); } catch {} (subs[k] || []).forEach(f => f(clean(v))); };
+  addEventListener('storage', e => {
+    if (!e.key?.startsWith('gb:')) return;
+    const k = e.key.slice(3); let v = null; try { v = JSON.parse(e.newValue); } catch {}
+    (subs[k] || []).forEach(f => f(v));
+  });
+  return {
+    mode: 'demo',
+    getClaim: async u => get('claims:' + u),
+    createClaim: async (u, hash) => { if (get('claims:' + u)) throw new Error('Ce @ vient d\'être réservé.'); put('claims:' + u, {hash, createdAt: Date.now()}); },
+    rotateClaim: async (u, proof, hash) => { const c = get('claims:' + u); if (!c || c.hash !== await sha(proof)) throw new Error('Token refusé'); put('claims:' + u, {...c, hash, proof, rotatedAt: Date.now()}); },
+    get: async (c, id) => get(c + ':' + id),
+    set: async (c, id, v) => put(c + ':' + id, v),
+    del: async (c, id) => { try { localStorage.removeItem('gb:' + c + ':' + id); } catch {} },
+    watch: (c, id, f) => { const k = c + ':' + id; (subs[k] ||= []).push(f); f(get(k)); return () => subs[k] = subs[k].filter(x => x !== f); }
+  };
+}
+function fireStore() {
+  firebase.initializeApp(FIREBASE);
+  const db = firebase.firestore(), d = (c, id) => db.collection(c).doc(id);
+  return {
+    mode: 'firebase',
+    getClaim: async u => { const s = await d('claims', u).get(); return s.exists ? s.data() : null; },
+    createClaim: (u, hash) => d('claims', u).set({hash, createdAt: Date.now()}),
+    rotateClaim: (u, proof, hash) => d('claims', u).update({hash, proof, rotatedAt: Date.now()}),
+    get: async (c, id) => { const s = await d(c, id).get(); return s.exists ? s.data() : null; },
+    set: (c, id, v) => d(c, id).set(clean(v)),
+    del: (c, id) => d(c, id).delete(),
+    watch: (c, id, f) => d(c, id).onSnapshot(s => f(s.exists ? s.data() : null))
+  };
+}
+const loadJs = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.append(s); });
+
+/* ---------- Données par défaut ---------- */
+const COLORS = ['#ff2e6e', '#22b4ff', '#ffc531', '#7c4dff', '#00c48c', '#ff7a1a', '#ff5ad1', '#1ec8c8'];
+const defaults = u => ({
+  username: u, eulerKey: '', title: 'Éclate un ballon !',
+  rules: {chance: 1, maxPops: 0, minCoins: 1, mode: 'mystery', autoReset: true, resetDelay: 10, sound: true, bg: 'transparent'},
+  balloons: [['Shoutout en live', '📣', 30], ['Tu choisis la musique', '🎵', 25], ['Défi pour Galu', '🔥', 20], ['Abonnement offert', '⭐', 12], ['Carte cadeau 10 €', '🎁', 8], ['Jackpot', '💎', 5]]
+    .map(([name, emoji, weight], i) => ({id: uid(), name, emoji, weight, color: COLORS[i % 8]}))
+});
+const newState = () => ({round: 1, popped: {}, winners: [], ev: {n: 0}, conn: {s: 'off'}, lastSeen: 0});
+
+/* ---------- Connexion live (WebSocket Euler Stream) ---------- */
+function connectLive(u, key, onGift, onStatus) {
+  let ws, stop = false, retry, seen = new Set();
+  const later = s => { clearTimeout(retry); if (!stop) retry = setTimeout(go, s * 1000); };
+  function handle(d) {
+    const gd = d.giftDetails || d.gift || {};
+    const type = d.giftType ?? gd.giftType ?? gd.type;
+    const end = d.repeatEnd ?? (d.repeat_end == 1);
+    if (type === 1 && !end) return; // combo en cours : on attend la fin
+    const diamonds = +(d.diamondCount ?? gd.diamondCount ?? gd.diamond_count ?? d.extendedGiftInfo?.diamond_count ?? 0);
+    const count = +(d.repeatCount ?? d.comboCount ?? 1) || 1;
+    const coins = diamonds * count;
+    if (!coins) return;
+    const user = d.user?.uniqueId || d.uniqueId || 'anonyme';
+    const id = d.msgId || d.common?.msgId || `${d.groupId}-${user}-${count}-${gd.id || d.giftId}`;
+    if (seen.has(id)) return; seen.add(id);
+    if (seen.size > 600) seen = new Set([...seen].slice(-200));
+    onGift({user, nick: d.user?.nickname || d.nickname || user, coins, giftName: gd.giftName || gd.name || d.giftName || 'cadeau'});
+  }
+  function go() {
+    onStatus('connexion');
+    let opened = false;
+    try { ws = new WebSocket(`wss://ws.eulerstream.com?uniqueId=${encodeURIComponent(u)}${key ? '&apiKey=' + encodeURIComponent(key) : ''}`); }
+    catch { onStatus('attente'); return later(30); }
+    ws.onopen = () => { opened = true; setTimeout(() => ws.readyState === 1 && onStatus('live'), 2500); };
+    ws.onmessage = e => {
+      if (typeof e.data !== 'string') return;
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      for (const x of m.messages || (Array.isArray(m) ? m : [m])) {
+        const t = String(x.type || x.event || '');
+        if (/gift/i.test(t)) { onStatus('live'); handle(x.data || x); }
+      }
+    };
+    ws.onclose = () => { onStatus(opened ? 'coupé' : 'attente'); later(opened ? 5 : 30); };
+  }
+  go();
+  return () => { stop = true; clearTimeout(retry); try { ws?.close(); } catch {} };
+}
+
+/* ---------- Son ---------- */
+let actx;
+function popSound() {
+  try {
+    actx ||= new AudioContext();
+    const n = actx.sampleRate * .18, b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+    const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    f.type = 'bandpass'; f.frequency.value = 1400; g.gain.value = .9;
+    s.buffer = b; s.connect(f).connect(g).connect(actx.destination); s.start();
+  } catch {}
+}
+
+/* ---------- Le moteur (un seul par jeu : l'overlay, ou l'éditeur en démo) ---------- */
+function Engine(id, withLive) {
+  let cfg = null, st = null, lastSeq = null, t, stopLive, liveKey = '';
+  const save = () => { clearTimeout(t); t = setTimeout(() => store.set('states', id, st), 200); };
+  const left = () => cfg.balloons.filter(b => !st.popped[b.id]);
+  function pick(list) {
+    const tot = list.reduce((a, b) => a + Math.max(0, +b.weight || 0), 0);
+    if (tot <= 0) return list[Math.floor(rnd() * list.length)];
+    let x = rnd() * tot;
+    for (const b of list) { x -= Math.max(0, +b.weight || 0); if (x < 0) return b; }
+    return list[list.length - 1];
+  }
+  function gift(g) {
+    if (!cfg || !st) return;
+    const r = cfg.rules, coins = Math.floor(+g.coins || 0);
+    if (coins < (r.minCoins || 1)) return;
+    const p = Math.min(Math.max(+r.chance || 0, 0), 100) / 100, pops = [];
+    let pool = left();
+    for (let i = 0; i < coins && pool.length; i++) {
+      if (rnd() < p) {
+        const b = pick(pool); pops.push(b); pool = pool.filter(x => x !== b);
+        if (r.maxPops > 0 && pops.length >= r.maxPops) break;
+      }
+    }
+    const now = Date.now();
+    for (const b of pops) {
+      st.popped[b.id] = {by: g.user, nick: g.nick, at: now};
+      st.winners.unshift({user: g.user, nick: g.nick, gift: b.name, emoji: b.emoji, coins, round: st.round, at: now});
+    }
+    st.winners = st.winners.slice(0, 300);
+    const cleared = !left().length;
+    st.ev = {n: (st.ev?.n || 0) + 1, kind: 'gift', user: g.user, nick: g.nick, coins, pops: pops.map(b => b.id), cleared};
+    save();
+    if (cleared && pops.length && r.autoReset) setTimeout(reset, Math.max(3, +r.resetDelay || 10) * 1000);
+  }
+  function reset() { if (!st) return; st.popped = {}; st.round++; st.ev = {n: (st.ev?.n || 0) + 1, kind: 'reset'}; save(); }
+  function status(s) { if (!st) return; st.conn = {s, u: cfg?.username}; save(); }
+  function live() {
+    if (!withLive || !cfg) return;
+    const k = cfg.username + '|' + (cfg.eulerKey || '');
+    if (k === liveKey) return;
+    liveKey = k; stopLive?.();
+    stopLive = cfg.username ? connectLive(cfg.username, cfg.eulerKey, gift, status) : null;
+  }
+  store.get('states', id).then(s => { st = s || newState(); st.lastSeen = Date.now(); save(); });
+  store.watch('vaults', id, c => { if (c) { cfg = c; live(); } });
+  store.watch('cmds', id, d => {
+    const list = d?.list || [];
+    if (lastSeq === null) { lastSeq = Math.max(0, ...list.map(x => x.seq)); return; }
+    for (const x of list.filter(x => x.seq > lastSeq).sort((a, b) => a.seq - b.seq)) {
+      lastSeq = x.seq;
+      if (x.type === 'gift') gift(x.payload);
+      else if (x.type === 'reset') reset();
+      else if (x.type === 'clearWinners' && st) { st.winners = []; save(); }
+    }
+  });
+  setInterval(() => { if (st) { st.lastSeen = Date.now(); save(); } }, 20000);
+}
+
+/* ---------- La scène (overlay et aperçu) ---------- */
+const BAL = `<svg viewBox="0 0 100 142" aria-hidden="true"><g class="body"><path d="M50 4C78 4 95 27 95 54c0 31-25 50-41 55l4 8H42l4-8C30 104 5 85 5 54 5 27 22 4 50 4z" fill="currentColor"/><ellipse cx="32" cy="34" rx="10" ry="16" fill="#fff" opacity=".35" transform="rotate(-25 32 34)"/></g><path d="M50 117q-7 6 0 12t0 13" stroke="#fff" stroke-width="2.5" fill="none" opacity=".8"/></svg>`;
+function Stage(host) {
+  host.innerHTML = '<div class="stage"><div class="tt"><b></b><span></span></div><div class="chip"></div><div class="field"></div><div class="feed"></div><div class="toast"></div><div class="banner"></div></div>';
+  const stage = host.firstChild, q = s => stage.querySelector(s);
+  let cfg, st, lastN = null, sig = '';
+  new ResizeObserver(() => { const s = Math.min(host.clientWidth / 1920, host.clientHeight / 1080); stage.style.transform = `translate(${(host.clientWidth - 1920 * s) / 2}px,${(host.clientHeight - 1080 * s) / 2}px) scale(${s})`; }).observe(host);
+  function draw() {
+    const r = cfg.rules;
+    stage.style.background = host.id === 'ovRoot' ? r.bg : 'transparent';
+    q('.tt b').textContent = cfg.title || '';
+    q('.tt span').textContent = `1 pièce = 1 chance · ${pct(r.chance)} par pièce`;
+    const c = st.conn || {}, chip = q('.chip');
+    chip.className = 'chip' + (c.s === 'live' ? ' on' : '');
+    chip.textContent = c.s === 'live' ? `● En direct · @${c.u}` : c.s === 'off' || !c.u ? 'Live non connecté' : `En attente du live de @${c.u}…`;
+    q('.feed').innerHTML = (st.winners || []).slice(0, 4).map(w => `<div>${esc(w.emoji)} ${esc(w.nick)} · ${esc(w.gift)}</div>`).join('');
+    const s2 = JSON.stringify([cfg.balloons, r.mode, st.popped]);
+    if (s2 === sig) return; sig = s2;
+    const n = cfg.balloons.length, size = n <= 6 ? 230 : n <= 10 ? 190 : n <= 16 ? 150 : n <= 24 ? 120 : 96;
+    const f = q('.field'); f.style.setProperty('--s', size + 'px');
+    f.innerHTML = cfg.balloons.map((b, i) => {
+      const p = st.popped?.[b.id], show = p || r.mode === 'visible';
+      return `<div class="b${p ? ' pop' : ''}" data-id="${esc(b.id)}" style="--c:${esc(b.color)};--d:-${(i * .73) % 4}s">${BAL}<div class="in">${show ? esc(b.emoji || '🎁') : '?'}</div><div class="lb">${p ? '🎉 ' + esc(p.nick || p.by) : show ? esc(b.name) : 'n° ' + (i + 1)}</div></div>`;
+    }).join('');
+  }
+  function confetti(el) {
+    const sr = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), k = 1920 / sr.width;
+    const x = (r.left + r.width / 2 - sr.left) * k, y = (r.top + r.height * .35 - sr.top) * k;
+    for (let i = 0; i < 34; i++) {
+      const c = document.createElement('div'); c.className = 'cf';
+      c.style.cssText = `left:${x}px;top:${y}px;background:${COLORS[i % 8]}`;
+      stage.append(c);
+      const a = rnd() * Math.PI * 2, v = 180 + rnd() * 320;
+      c.animate([{transform: 'translate(0,0) rotate(0)', opacity: 1}, {transform: `translate(${Math.cos(a) * v}px,${Math.sin(a) * v + 260}px) rotate(${rnd() * 720}deg)`, opacity: 0}], {duration: 1300 + rnd() * 500, easing: 'cubic-bezier(.1,.7,.3,1)'}).onfinish = () => c.remove();
+    }
+  }
+  function flash(sel, html, ms) { const e = q(sel); e.innerHTML = html; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), ms); }
+  function play(ev) {
+    if (ev.kind === 'reset') return flash('.toast', '🎈 Nouvelle manche : les ballons sont regonflés !', 3500);
+    if (ev.kind !== 'gift') return;
+    if (!ev.pops?.length) return flash('.toast', `${esc(ev.nick)} · ${ev.coins} chance${ev.coins > 1 ? 's' : ''} · raté, retente !`, 2800);
+    const won = ev.pops.map(id => cfg.balloons.find(b => b.id === id)).filter(Boolean);
+    won.forEach(b => { const el = q(`.b[data-id="${CSS.escape(b.id)}"]`); if (el) { el.classList.add('boom'); confetti(el); } });
+    if (cfg.rules.sound) popSound();
+    flash('.banner', `<b>💥 ${esc(ev.nick)}</b><span>gagne ${won.map(b => esc(b.emoji) + ' ' + esc(b.name)).join(', ')}</span>${ev.cleared ? '<span style="font-size:36px">Tous les ballons ont éclaté !</span>' : ''}`, 4500);
+  }
+  return {
+    update(c, s) {
+      if (c) cfg = c; if (s) st = s;
+      if (!cfg || !st) return;
+      draw();
+      const n = st.ev?.n || 0;
+      if (lastN !== null && n !== lastN && st.ev) play(st.ev);
+      lastN = n;
+    }
+  };
+}
+
+/* ---------- Overlay (lien pour Live Studio) ---------- */
+function bootOverlay() {
+  document.body.classList.add('ov');
+  const id = (location.hash.match(/v=([a-f0-9]{64})/) || [])[1];
+  const root = $('#ovRoot'); root.hidden = false;
+  if (!id) { root.innerHTML = '<p style="color:#fff;font:800 28px Nunito;padding:40px;background:#000a">Lien d\'overlay invalide : recopie-le depuis l\'éditeur.</p>'; return; }
+  const sc = Stage(root);
+  Engine(id, true);
+  store.watch('vaults', id, c => c && sc.update(c));
+  store.watch('states', id, s => s && sc.update(null, s));
+}
+
+/* ---------- Éditeur ---------- */
+let store, sess = null, cfg = null, st = null, cmdList = [], stage, saveT;
+function getSess() { try { return JSON.parse(localStorage.getItem('gb-session')); } catch { return null; } }
+function setSess(s) { try { s ? localStorage.setItem('gb-session', JSON.stringify(s)) : localStorage.removeItem('gb-session'); } catch {} }
+
+function bootEditor() {
+  $('#modeTag').textContent = store.mode === 'demo' ? 'Mode démo (local)' : 'En ligne';
+  const s = getSess();
+  if (s?.u && s?.t) login(s.u, s.t).catch(() => { setSess(null); showLogin(); });
+  else showLogin();
+}
+function showLogin() { $('#loginView').hidden = false; $('#appView').hidden = true; $('#meTag').textContent = ''; }
+async function login(u, t) {
+  const c = await store.getClaim(u);
+  if (!c) throw new Error('Ce @ n\'est pas encore réservé.');
+  if (await sha(t) !== c.hash) throw new Error('Token incorrect pour ce @.');
+  const id = await vaultId(u, t);
+  sess = {u, t, id}; setSess({u, t});
+  await openApp();
+}
+let pendingU = '';
+$('#fUser').onsubmit = async e => {
+  e.preventDefault();
+  const u = normU($('#inUser').value), err = $('#loginErr');
+  err.textContent = ''; $('#fToken').hidden = true; $('#claimBox').hidden = true;
+  if (u.length < 2) return err.textContent = 'Entre un @ TikTok valide.';
+  pendingU = u;
+  try {
+    const c = await store.getClaim(u);
+    if (c) { $('#fToken').hidden = false; $('#inToken').focus(); err.textContent = `@${u} est déjà protégé : entre son token.`; }
+    else { $('#claimTxt').textContent = `@${u} est libre. Réserve-le seulement si c'est ton compte TikTok.`; $('#claimBox').hidden = false; }
+  } catch { err.textContent = 'Connexion impossible, réessaie.'; }
+};
+$('#fToken').onsubmit = async e => {
+  e.preventDefault();
+  try { await login(pendingU, $('#inToken').value.trim().toUpperCase()); }
+  catch (x) { $('#loginErr').textContent = x.message || 'Token incorrect.'; }
+};
+$('#btnClaim').onclick = async () => {
+  const u = pendingU, t = newToken();
+  try {
+    await store.createClaim(u, await sha(t));
+    const id = await vaultId(u, t);
+    await store.set('vaults', id, defaults(u));
+    await store.set('states', id, newState());
+    showToken(t, 'Ton @ est réservé', async () => { sess = {u, t, id}; setSess({u, t}); await openApp(); });
+  } catch (x) { $('#loginErr').textContent = x.message || 'Réservation impossible.'; }
+};
+function showToken(t, title, done) {
+  $('#tokTitle').textContent = title; $('#tokVal').textContent = t;
+  $('#tokOk').checked = false; $('#tokGo').disabled = true; $('#tokModal').hidden = false;
+  $('#tokCopy').onclick = () => copy(t);
+  $('#tokOk').onchange = e => $('#tokGo').disabled = !e.target.checked;
+  $('#tokGo').onclick = () => { $('#tokModal').hidden = true; $('#tokVal').textContent = ''; done(); };
+}
+
+const TABS = [['ballons', 'Ballons'], ['regles', 'Règles'], ['test', 'Tester'], ['live', 'Live'], ['gagnants', 'Gagnants'], ['securite', 'Sécurité']];
+$('#tabs').innerHTML = TABS.map(([k, l], i) => `<button role="tab" data-t="${k}" aria-selected="${!i}">${l}</button>`).join('');
+$('#tabs').onclick = e => {
+  const k = e.target.dataset?.t; if (!k) return;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === k));
+  document.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.pane !== k);
+};
+
+let unsub = [];
+async function openApp() {
+  unsub.forEach(f => f?.()); unsub = [];
+  cfg = await store.get('vaults', sess.id) || defaults(sess.u);
+  st = await store.get('states', sess.id) || newState();
+  $('#loginView').hidden = true; $('#appView').hidden = false;
+  $('#meTag').textContent = '@' + sess.u;
+  if (!stage) stage = Stage($('#pv'));
+  if (store.mode === 'demo' && !openApp.engine) { openApp.engine = 1; Engine(sess.id, false); }
+  unsub.push(store.watch('states', sess.id, s => { if (s) { st = s; stage.update(cfg, st); paintState(); } }));
+  unsub.push(store.watch('cmds', sess.id, d => cmdList = d?.list || []));
+  fillForm(); renderBalloons(); stage.update(cfg, st); paintState();
+}
+const ovOnline = () => store.mode === 'demo' || Date.now() - (st?.lastSeen || 0) < 45000;
+function persist() { clearTimeout(saveT); stage.update(cfg); saveT = setTimeout(() => store.set('vaults', sess.id, cfg), 350); paintOdds(); }
+async function cmd(type, payload = {}) {
+  cmdList = [...cmdList.slice(-9), {seq: Date.now() * 1000 + Math.floor(rnd() * 1000), type, payload}];
+  await store.set('cmds', sess.id, {list: cmdList});
+}
+async function stateAction(type) {
+  if (ovOnline()) return cmd(type);
+  const s = clean(st);
+  if (type === 'reset') { s.popped = {}; s.round++; s.ev = {n: (s.ev?.n || 0) + 1, kind: 'reset'}; }
+  if (type === 'clearWinners') s.winners = [];
+  await store.set('states', sess.id, s);
+}
+
+function fillForm() {
+  $('#cTitle').value = cfg.title || '';
+  document.querySelectorAll('[data-r]').forEach(e => { const v = cfg.rules[e.dataset.r]; e.type === 'checkbox' ? e.checked = !!v : e.value = v ?? ''; });
+  $('#lUser').value = '@' + cfg.username; $('#lKey').value = cfg.eulerKey || '';
+  $('#ovLink').textContent = location.origin + location.pathname + '?overlay#v=' + sess.id;
+  $('#secTxt').textContent = `@${sess.u} est protégé par un token. Cet appareil reste connecté jusqu'à ce que tu te déconnectes.`;
+  paintOdds();
+}
+$('#cTitle').oninput = e => { cfg.title = e.target.value; persist(); };
+document.querySelectorAll('[data-r]').forEach(e => e.addEventListener(e.tagName === 'SELECT' || e.type === 'checkbox' ? 'change' : 'input', () => {
+  const k = e.dataset.r;
+  cfg.rules[k] = e.type === 'checkbox' ? e.checked : e.type === 'number' ? Math.max(0, +e.value || 0) : e.value;
+  persist();
+}));
+$('#lKey').oninput = e => { cfg.eulerKey = e.target.value.trim(); persist(); };
+
+function paintOdds() {
+  const p = Math.min(Math.max(+cfg.rules.chance || 0, 0), 100) / 100;
+  $('#odds').innerHTML = [1, 10, 99, 299, 1000, 5000].map(n => { const v = (1 - (1 - p) ** n) * 100; return `<div><span>${n.toLocaleString('fr-FR')} pièce${n > 1 ? 's' : ''}</span><span class="bar"><i style="width:${v}%"></i></span><b>${v >= 99.95 ? '≈100' : v.toFixed(v < 10 ? 1 : 0)} %</b></div>`; }).join('');
+  const tot = cfg.balloons.reduce((a, b) => a + Math.max(0, +b.weight || 0), 0) || 1;
+  document.querySelectorAll('.bl-row[data-i] .pct').forEach(e => e.textContent = pct(Math.max(0, +cfg.balloons[e.parentNode.dataset.i].weight || 0) / tot * 100));
+}
+function renderBalloons() {
+  $('#bls').innerHTML = cfg.balloons.map((b, i) => `<div class="bl-row" data-i="${i}">
+    <input type="color" data-k="color" value="${esc(b.color)}" aria-label="Couleur du ballon ${i + 1}">
+    <input data-k="emoji" value="${esc(b.emoji)}" maxlength="8" aria-label="Emoji du cadeau ${i + 1}" style="text-align:center;font-size:22px">
+    <input data-k="name" value="${esc(b.name)}" aria-label="Nom du cadeau ${i + 1}">
+    <input class="w" data-k="weight" type="number" min="0" step="1" value="${esc(b.weight)}" aria-label="Poids du ballon ${i + 1}">
+    <span class="pct"></span>
+    <button class="x" data-del="${i}" aria-label="Supprimer le ballon ${i + 1}">✕</button></div>`).join('');
+  paintOdds();
+}
+$('#bls').oninput = e => {
+  const row = e.target.closest('.bl-row'), k = e.target.dataset.k; if (!row || !k) return;
+  cfg.balloons[row.dataset.i][k] = k === 'weight' ? Math.max(0, +e.target.value || 0) : e.target.value;
+  persist();
+};
+$('#bls').onclick = e => {
+  const i = e.target.dataset?.del; if (i === undefined) return;
+  if (cfg.balloons.length <= 1) return snack('Il faut au moins un ballon');
+  cfg.balloons.splice(+i, 1); renderBalloons(); persist();
+};
+$('#addB').onclick = () => { cfg.balloons.push({id: uid(), name: 'Nouveau cadeau', emoji: '🎁', weight: 10, color: COLORS[cfg.balloons.length % 8]}); renderBalloons(); persist(); };
+$('#shufB').onclick = () => { const a = cfg.balloons; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } renderBalloons(); persist(); snack('Ordre mélangé'); };
+$('#resetB').onclick = () => { stateAction('reset'); snack('Ballons regonflés'); };
+
+$('#tChips').innerHTML = [1, 5, 99, 299, 1000, 34999].map(n => `<button data-c="${n}">${n.toLocaleString('fr-FR')} pièce${n > 1 ? 's' : ''}</button>`).join('');
+const sendTest = n => {
+  if (!ovOnline()) return snack('Ouvre ton overlay pour tester');
+  const u = normU($('#tUser').value) || 'spectateur_test';
+  cmd('gift', {user: u, nick: u, coins: n, giftName: 'test'});
+};
+$('#tChips').onclick = e => { const n = +e.target.dataset?.c; if (n) sendTest(n); };
+$('#tSend').onclick = () => { const n = Math.floor(+$('#tCoins').value); if (n > 0) sendTest(n); };
+
+$('#cpLink').onclick = () => copy($('#ovLink').textContent);
+$('#shLink').onclick = () => $('#ovLink').classList.toggle('show');
+$('#cpWin').onclick = () => copy((st.winners || []).map(w => `${new Date(w.at).toLocaleString('fr-FR')} · @${w.user} · ${w.gift} (${w.coins} pièces, manche ${w.round})`).join('\n') || 'Aucun gagnant');
+$('#clrWin').onclick = () => { stateAction('clearWinners'); snack('Historique vidé'); };
+$('#outB').onclick = () => { setSess(null); sess = null; unsub.forEach(f => f?.()); location.reload(); };
+$('#rotB').onclick = async () => {
+  const t = newToken(), oldId = sess.id;
+  try {
+    await store.rotateClaim(sess.u, sess.t, await sha(t));
+    const id = await vaultId(sess.u, t);
+    await store.set('vaults', id, cfg); await store.set('states', id, st);
+    await store.del('vaults', oldId); await store.del('states', oldId); await store.del('cmds', oldId);
+    showToken(t, 'Ton nouveau token', () => { sess = {u: sess.u, t, id}; setSess({u: sess.u, t}); location.reload(); });
+  } catch { snack('Impossible de changer le token'); }
+};
+
+function paintState() {
+  const c = st.conn || {};
+  const lv = $('#pvLive');
+  lv.className = 'pill' + (c.s === 'live' ? ' ok' : c.s && c.s !== 'off' ? ' wait' : '');
+  lv.textContent = c.s === 'live' ? '● En direct' : c.s && c.s !== 'off' ? 'En attente du live' : 'Live non connecté';
+  const ov = $('#pvOv');
+  ov.hidden = store.mode === 'demo';
+  ov.className = 'pill' + (ovOnline() ? ' ok' : ''); ov.textContent = ovOnline() ? 'Overlay ouvert' : 'Overlay fermé';
+  $('#pvRound').textContent = `Manche ${st.round} · ${Object.keys(st.popped || {}).length}/${cfg.balloons.length} éclatés`;
+  $('#testHint').textContent = store.mode === 'demo'
+    ? 'Les cadeaux de test passent par le même tirage que les vrais. Regarde l\'aperçu.'
+    : 'Les cadeaux de test sont envoyés à ton overlay ouvert (Live Studio ou un autre onglet).';
+  const w = st.winners || [];
+  $('#winHint').textContent = w.length ? `${w.length} gain${w.length > 1 ? 's' : ''} enregistré${w.length > 1 ? 's' : ''}.` : 'Aucun gagnant pour l\'instant.';
+  $('#win').innerHTML = w.slice(0, 100).map(x => `<div><span style="font-size:24px">${esc(x.emoji)}</span><span><b>@${esc(x.user)}</b> · ${esc(x.gift)}</span><small>${x.coins} p. · ${new Date(x.at).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}</small></div>`).join('');
+}
+setInterval(() => { if (sess && st) paintState(); }, 15000);
+
+/* ---------- Démarrage ---------- */
+(async () => {
+  if (FIREBASE) {
+    try {
+      await loadJs('https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js');
+      await loadJs('https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js');
+      store = fireStore();
+    } catch { store = localStore(); }
+  } else store = localStore();
+  new URLSearchParams(location.search).has('overlay') ? bootOverlay() : bootEditor();
+})();
+}
+</script>
+</body>
+</html>
