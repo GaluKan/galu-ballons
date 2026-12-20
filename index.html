@@ -85,7 +85,7 @@ header .me{margin-left:auto;font-weight:800}
   .hint{color:var(--mute);font-size:14px;margin:4px 0 14px}
   label.f{display:block;font-weight:800;font-size:14px;margin:12px 0 4px}
   .bls{display:grid;gap:8px}
-  .bl-row{display:grid;grid-template-columns:44px 64px minmax(0,1fr) 72px 56px 44px;gap:6px;align-items:center}
+  .bl-row{display:grid;grid-template-columns:44px 64px minmax(0,1fr) 92px 72px 56px 44px;gap:6px;align-items:center}
   .bl-row input[type=color]{padding:2px;height:44px}
   .bl-row .pct{font-weight:800;text-align:right;font-size:14px}
   .bl-row .vis{padding:0;background:var(--bg);border:2px solid var(--line);font-size:24px;color:var(--ink)}
@@ -93,7 +93,7 @@ header .me{margin-left:auto;font-weight:800}
   .win img{width:30px;height:30px;object-fit:contain}
   .bl-row .x{padding:0;background:transparent;color:var(--mute);border:2px solid var(--line)}
   .bl-head{font-size:12px;color:var(--mute);font-weight:800}
-  @media(max-width:560px){.bl-row{grid-template-columns:44px 56px minmax(0,1fr) 44px;}.bl-row .w{grid-column:2/4}.bl-row .pct{grid-column:4;text-align:center}.bl-head{display:none}}
+  @media(max-width:560px){.bl-row{grid-template-columns:44px 56px minmax(0,1fr) minmax(0,1fr) 44px;padding-bottom:8px;border-bottom:1px solid var(--line)}.bl-row .nm{grid-column:3/5;grid-row:1}.bl-row .x{grid-column:5;grid-row:1}.bl-row .pr{grid-column:1/4;grid-row:2}.bl-row .w{grid-column:4;grid-row:2}.bl-row .pct{grid-column:5;grid-row:2;text-align:center}.bl-head{display:none}}
   .odds{display:grid;gap:6px;margin-top:8px}
   .odds div{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:14px}
   .bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--hot)}
@@ -113,11 +113,11 @@ header .me{margin-left:auto;font-weight:800}
 
     <section class="pane" data-pane="ballons">
       <h3>Les ballons et leurs cadeaux</h3>
-      <p class="hint">Touche l'image d'un ballon pour choisir le cadeau TikTok qu'il contient (Spéciaux, France, Nouveautés ou autres pays). Le poids fixe la rareté : plus il est haut, plus ce ballon a de chances d'éclater. </p>
+      <p class="hint">Touche l'image d'un ballon pour choisir le cadeau TikTok qu'il contient (Spéciaux, France, Nouveautés ou autres pays). La valeur (en pièces) se remplit toute seule avec le prix du cadeau : un ballon reste verrouillé 🔒 tant que la cagnotte n'atteint pas sa valeur × le multiplicateur (onglet Règles). Le poids fixe la rareté parmi les ballons déverrouillés. Un ballon vide 💨 éclate mais ne fait rien gagner. </p>
       <label class="f" for="cTitle">Titre affiché</label><input id="cTitle" data-c="title">
-      <div class="bl-row bl-head" style="margin-top:14px"><span>Couleur</span><span>Image</span><span>Cadeau</span><span>Poids</span><span>Chance</span><span></span></div>
+      <div class="bl-row bl-head" style="margin-top:14px"><span>Couleur</span><span>Image</span><span>Cadeau</span><span>Valeur</span><span>Poids</span><span>Chance</span><span></span></div>
       <div class="bls" id="bls"></div>
-      <div class="row" style="margin-top:12px"><button id="addB">+ Ajouter un ballon</button><button class="ghost" id="shufB">Mélanger l'ordre</button><button class="ghost" id="resetB">Nouvelle manche</button></div>
+      <div class="row" style="margin-top:12px"><button id="addB">+ Ajouter un ballon</button><button class="ghost" id="addV">+ Ballon vide 💨</button><button class="ghost" id="shufB">Mélanger l'ordre</button><button class="ghost" id="resetB">Nouvelle manche</button></div>
     </section>
 
     <section class="pane" data-pane="regles" hidden>
@@ -125,6 +125,8 @@ header .me{margin-left:auto;font-weight:800}
       <p class="hint">Chaque pièce envoyée = une tentative indépendante, tirée avec le générateur sécurisé du navigateur.</p>
       <label class="f" for="rChance">Chance d'éclater un ballon, par pièce (%)</label><input id="rChance" data-r="chance" type="number" min="0" max="100" step="0.01">
       <div class="odds" id="odds"></div>
+      <label class="f" for="rMult">Multiplicateur : la cagnotte doit atteindre la valeur du cadeau × ce nombre pour pouvoir éclater son ballon</label><input id="rMult" data-r="mult" type="number" min="0" step="0.5">
+      <p class="hint">Chaque pièce reçue remplit la cagnotte. Quand un ballon éclate, sa valeur × le multiplicateur est retirée de la cagnotte.</p>
       <label class="f" for="rMax">Ballons max éclatés par un seul cadeau (0 = illimité)</label><input id="rMax" data-r="maxPops" type="number" min="0" step="1">
       <label class="f" for="rMin">Pièces minimum pour participer</label><input id="rMin" data-r="minCoins" type="number" min="1" step="1">
       <label class="f" for="rMode">Contenu des ballons</label>
@@ -235,6 +237,8 @@ header .me{margin-left:auto;font-weight:800}
 .stage .b.pop svg .body{opacity:0}
 .stage .b.pop .in{top:26%;font-size:calc(var(--s)*.44)}
 .stage .b.pop .lb{background:#ff2e6e;color:#fff}
+.stage .b.lock svg .body,.stage .b.lock .in{opacity:.45;filter:grayscale(.6)}
+.stage .b.lock .lb{background:#2b0f1d;color:#fff}
 .stage .b.boom svg .body{animation:boom .45s ease-out}
 @keyframes boom{0%{opacity:1;transform:scale(1)}40%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:scale(1.6)}}
 .stage .b svg .body{transform-box:fill-box;transform-origin:center}
@@ -294,8 +298,9 @@ async function copy(t) { try { await navigator.clipboard.writeText(t); snack('Co
 /* ---------- Catalogue des cadeaux TikTok (repris de Galu Overlay, liste France) ---------- */
 const CAT = 'https://galukan.github.io/galu-overlay/images/';
 const byName = {}, lists = {};
+const VIDE = {nom: 'Ballon vide (rien à gagner)', fichier: '__vide', vide: true, special: true};
 function loadList(k) {
-  if (k === 'SP') return lists[k] ||= fetch('speciaux/speciaux.json').then(r => r.json()).then(a => { for (const g of a) byName[g.nom.toLowerCase()] ||= g; return a; }).catch(() => { delete lists[k]; return null; });
+  if (k === 'SP') return lists[k] ||= fetch('speciaux/speciaux.json').then(r => r.json()).catch(() => []).then(a => { for (const g of a) byName[g.nom.toLowerCase()] ||= g; return [VIDE, ...a]; });
   const file = k === 'FR' ? 'france.json' : k === 'NEW' ? 'nouveautes.json' : k === 'IDX' ? 'regions/index.json' : 'regions/' + k + '.json';
   return lists[k] ||= fetch(CAT + file).then(r => r.json()).then(d => {
     if (k === 'IDX') return d;
@@ -350,11 +355,11 @@ const loadJs = src => new Promise((ok, ko) => { const s = document.createElement
 const COLORS = ['#ff2e6e', '#22b4ff', '#ffc531', '#7c4dff', '#00c48c', '#ff7a1a', '#ff5ad1', '#1ec8c8'];
 const defaults = u => ({
   username: u, eulerKey: '', title: 'Éclate un ballon !',
-  rules: {chance: 1, maxPops: 0, minCoins: 1, mode: 'mystery', autoReset: true, resetDelay: 10, sound: true, bg: 'transparent'},
-  balloons: [['Rose', 'rose.webp', 30], ['Doughnut', 'doughnut.webp', 25], ['Perfume', 'perfume.webp', 20], ['TikTok Crown', 'tiktok-crown.webp', 12], ['Galaxy', 'galaxy.webp', 8], ['Lion', 'lion.webp', 5]]
-    .map(([name, img, weight], i) => ({id: uid(), name, img, emoji: '🎁', weight, color: COLORS[i % 8]}))
+  rules: {chance: 1, mult: 4, maxPops: 0, minCoins: 1, mode: 'mystery', autoReset: true, resetDelay: 10, sound: true, bg: 'transparent'},
+  balloons: [['Rose', 'rose.webp', 30, 1], ['Doughnut', 'doughnut.webp', 25, 30], ['Perfume', 'perfume.webp', 20, 20], ['TikTok Crown', 'tiktok-crown.webp', 12, 299], ['Galaxy', 'galaxy.webp', 8, 1000], ['Lion', 'lion.webp', 5, 29999]]
+    .map(([name, img, weight, price], i) => ({id: uid(), name, img, emoji: '🎁', weight, price, color: COLORS[i % 8]}))
 });
-const newState = () => ({round: 1, popped: {}, winners: [], ev: {n: 0}, conn: {s: 'off'}, lastSeen: 0});
+const newState = () => ({round: 1, pot: 0, popped: {}, winners: [], ev: {n: 0}, conn: {s: 'off'}, lastSeen: 0});
 
 /* ---------- Connexion live (WebSocket Euler Stream) ---------- */
 function connectLive(u, key, onGift, onStatus) {
@@ -424,18 +429,22 @@ function Engine(id, withLive) {
     if (!cfg || !st) return;
     const r = cfg.rules, coins = Math.floor(+g.coins || 0);
     if (coins < (r.minCoins || 1)) return;
-    const p = Math.min(Math.max(+r.chance || 0, 0), 100) / 100, pops = [];
-    let pool = left();
-    for (let i = 0; i < coins && pool.length; i++) {
-      if (rnd() < p) {
-        const b = pick(pool); pops.push(b); pool = pool.filter(x => x !== b);
-        if (r.maxPops > 0 && pops.length >= r.maxPops) break;
-      }
+    const p = Math.min(Math.max(+r.chance || 0, 0), 100) / 100, pops = [], m = Math.max(0, +(r.mult ?? 4) || 0);
+    const cost = b => m * Math.max(0, +b.price || 0);
+    let pool = left(), done = false;
+    st.pot = +st.pot || 0;
+    for (let i = 0; i < coins; i++) {
+      st.pot++; // chaque pièce remplit la cagnotte
+      if (done || !pool.length || rnd() >= p) continue;
+      const ok = pool.filter(b => st.pot >= cost(b)); // seuls les ballons déverrouillés peuvent éclater
+      if (!ok.length) continue;
+      const b = pick(ok); pops.push(b); pool = pool.filter(x => x !== b); st.pot -= cost(b);
+      if (r.maxPops > 0 && pops.length >= r.maxPops) done = true;
     }
     const now = Date.now();
     for (const b of pops) {
-      st.popped[b.id] = {by: g.user, nick: g.nick, at: now};
-      st.winners.unshift({user: g.user, nick: g.nick, gift: b.name, emoji: b.emoji || '', img: b.img || '', coins, round: st.round, at: now});
+      st.popped[b.id] = {by: g.user, nick: g.nick, at: now, empty: !!b.empty};
+      if (!b.empty) st.winners.unshift({user: g.user, nick: g.nick, gift: b.name, emoji: b.emoji || '', img: b.img || '', coins, round: st.round, at: now});
     }
     st.winners = st.winners.slice(0, 300);
     const cleared = !left().length;
@@ -478,18 +487,20 @@ function Stage(host) {
     const r = cfg.rules;
     stage.style.background = host.id === 'ovRoot' ? r.bg : 'transparent';
     q('.tt b').textContent = cfg.title || '';
-    q('.tt span').textContent = `1 pièce = 1 chance · ${pct(r.chance)} par pièce`;
+    q('.tt span').textContent = `1 pièce = 1 chance · Cagnotte : ${Math.floor(+st.pot || 0).toLocaleString('fr-FR')} pièces`;
+    const m = Math.max(0, +(r.mult ?? 4) || 0), need = b => m * Math.max(0, +b.price || 0);
     const c = st.conn || {}, chip = q('.chip');
     chip.className = 'chip' + (c.s === 'live' ? ' on' : '');
     chip.textContent = c.s === 'live' ? `● En direct · @${c.u}` : c.s === 'off' || !c.u ? 'Live non connecté' : `En attente du live de @${c.u}…`;
     q('.feed').innerHTML = (st.winners || []).slice(0, 4).map(w => `<div>${vis(w, 'fi')} ${esc(w.nick)} · ${esc(w.gift)}</div>`).join('');
-    const s2 = JSON.stringify([cfg.balloons, r.mode, st.popped]);
+    const locked = cfg.balloons.filter(b => !st.popped?.[b.id] && (+st.pot || 0) < need(b)).map(b => b.id);
+    const s2 = JSON.stringify([cfg.balloons, r.mode, st.popped, locked]);
     if (s2 === sig) return; sig = s2;
     const n = cfg.balloons.length, size = n <= 6 ? 230 : n <= 10 ? 190 : n <= 16 ? 150 : n <= 24 ? 120 : 96;
     const f = q('.field'); f.style.setProperty('--s', size + 'px');
     f.innerHTML = cfg.balloons.map((b, i) => {
-      const p = st.popped?.[b.id], show = p || r.mode === 'visible';
-      return `<div class="b${p ? ' pop' : ''}" data-id="${esc(b.id)}" style="--c:${esc(b.color)};--d:-${(i * .73) % 4}s">${BAL}<div class="in">${show ? vis(b) : '?'}</div><div class="lb">${p ? '🎉 ' + esc(p.nick || p.by) : show ? esc(b.name) : 'n° ' + (i + 1)}</div></div>`;
+      const p = st.popped?.[b.id], show = p || r.mode === 'visible', lk = locked.includes(b.id);
+      return `<div class="b${p ? ' pop' : lk ? ' lock' : ''}" data-id="${esc(b.id)}" style="--c:${esc(b.color)};--d:-${(i * .73) % 4}s">${BAL}<div class="in">${show ? vis(b) : '?'}</div><div class="lb">${p ? (b.empty ? '💨 ' : '🎉 ') + esc(p.nick || p.by) : lk ? '🔒 ' + (show ? need(b).toLocaleString('fr-FR') : '') : show ? esc(b.name) : 'n° ' + (i + 1)}</div></div>`;
     }).join('');
   }
   function confetti(el) {
@@ -508,10 +519,12 @@ function Stage(host) {
     if (ev.kind === 'reset') return flash('.toast', '🎈 Nouvelle manche : les ballons sont regonflés !', 3500);
     if (ev.kind !== 'gift') return;
     if (!ev.pops?.length) { const gi = byName[String(ev.giftName || '').toLowerCase()]; return flash('.toast', `${gi ? `<img class="ti" src="${esc(gimg(gi.fichier))}" alt="">` : ''}${esc(ev.nick)} · ${ev.coins} chance${ev.coins > 1 ? 's' : ''} · raté, retente !`, 2800); }
-    const won = ev.pops.map(id => cfg.balloons.find(b => b.id === id)).filter(Boolean);
-    won.forEach(b => { const el = q(`.b[data-id="${CSS.escape(b.id)}"]`); if (el) { el.classList.add('boom'); confetti(el); } });
+    const all = ev.pops.map(id => cfg.balloons.find(b => b.id === id)).filter(Boolean), won = all.filter(b => !b.empty), nv = all.length - won.length;
+    all.forEach(b => { const el = q(`.b[data-id="${CSS.escape(b.id)}"]`); if (el) { el.classList.add('boom'); confetti(el); } });
     if (cfg.rules.sound) popSound();
-    flash('.banner', `<b>💥 ${esc(ev.nick)}</b><span>gagne ${won.map(b => vis(b, 'bi') + ' ' + esc(b.name)).join(', ')}</span>${ev.cleared ? '<span style="font-size:36px">Tous les ballons ont éclaté !</span>' : ''}`, 4500);
+    const end = ev.cleared ? '<span style="font-size:36px">Tous les ballons ont éclaté !</span>' : '';
+    flash('.banner', won.length ? `<b>💥 ${esc(ev.nick)}</b><span>gagne ${won.map(b => vis(b, 'bi') + ' ' + esc(b.name)).join(', ')}</span>${nv ? `<span style="font-size:36px">+ ${nv} ballon${nv > 1 ? 's' : ''} vide${nv > 1 ? 's' : ''} 💨</span>` : ''}${end}`
+      : `<b>💨 ${esc(ev.nick)}</b><span>Ballon vide… rien gagné cette fois !</span>${end}`, 4500);
   }
   return {
     update(c, s) {
@@ -630,6 +643,7 @@ async function stateAction(type) {
 
 function fillForm() {
   $('#cTitle').value = cfg.title || '';
+  cfg.rules.mult ??= 4;
   document.querySelectorAll('[data-r]').forEach(e => { const v = cfg.rules[e.dataset.r]; e.type === 'checkbox' ? e.checked = !!v : e.value = v ?? ''; });
   $('#lUser').value = '@' + cfg.username; $('#lKey').value = cfg.eulerKey || '';
   $('#ovLink').textContent = location.origin + location.pathname + '?overlay#v=' + sess.id;
@@ -654,7 +668,8 @@ function renderBalloons() {
   $('#bls').innerHTML = cfg.balloons.map((b, i) => `<div class="bl-row" data-i="${i}">
     <input type="color" data-k="color" value="${esc(b.color)}" aria-label="Couleur du ballon ${i + 1}">
     <button class="vis" data-pick="${i}" aria-label="Choisir le cadeau du ballon ${i + 1}">${vis(b)}</button>
-    <input data-k="name" value="${esc(b.name)}" aria-label="Nom du cadeau ${i + 1}">
+    <input class="nm" data-k="name" value="${esc(b.name)}" aria-label="Nom du cadeau ${i + 1}">
+    <input class="pr" data-k="price" type="number" min="0" step="1" value="${esc(b.price ?? 0)}" placeholder="Valeur" aria-label="Valeur en pièces du ballon ${i + 1}">
     <input class="w" data-k="weight" type="number" min="0" step="1" value="${esc(b.weight)}" aria-label="Poids du ballon ${i + 1}">
     <span class="pct"></span>
     <button class="x" data-del="${i}" aria-label="Supprimer le ballon ${i + 1}">✕</button></div>`).join('');
@@ -662,7 +677,7 @@ function renderBalloons() {
 }
 $('#bls').oninput = e => {
   const row = e.target.closest('.bl-row'), k = e.target.dataset.k; if (!row || !k) return;
-  cfg.balloons[row.dataset.i][k] = k === 'weight' ? Math.max(0, +e.target.value || 0) : e.target.value;
+  cfg.balloons[row.dataset.i][k] = k === 'weight' || k === 'price' ? Math.max(0, +e.target.value || 0) : e.target.value;
   persist();
 };
 $('#bls').onclick = e => {
@@ -671,7 +686,8 @@ $('#bls').onclick = e => {
   if (cfg.balloons.length <= 1) return snack('Il faut au moins un ballon');
   cfg.balloons.splice(+i, 1); renderBalloons(); persist();
 };
-$('#addB').onclick = () => { cfg.balloons.push({id: uid(), name: 'Rose', img: 'rose.webp', emoji: '🎁', weight: 10, color: COLORS[cfg.balloons.length % 8]}); renderBalloons(); persist(); };
+$('#addB').onclick = () => { cfg.balloons.push({id: uid(), name: 'Rose', img: 'rose.webp', emoji: '🎁', weight: 10, price: 1, color: COLORS[cfg.balloons.length % 8]}); renderBalloons(); persist(); };
+$('#addV').onclick = () => { cfg.balloons.push({id: uid(), name: 'Ballon vide', img: '', emoji: '💨', empty: true, weight: 20, price: 0, color: COLORS[cfg.balloons.length % 8]}); renderBalloons(); persist(); };
 $('#shufB').onclick = () => { const a = cfg.balloons; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } renderBalloons(); persist(); snack('Ordre mélangé'); };
 $('#resetB').onclick = () => { stateAction('reset'); snack('Ballons regonflés'); };
 
@@ -697,7 +713,7 @@ async function drawPick() {
   const q = $('#pickQ').value.trim().toLowerCase();
   const shown = cur.filter(x => !q || x.nom.toLowerCase().includes(q) || (x.nomEn || '').toLowerCase().includes(q)).slice(0, 200);
   g.innerHTML = !list ? '<p class="hint">Catalogue indisponible ici : il se charge sur galukan.github.io.</p>'
-    : shown.map(x => `<button data-f="${esc(x.fichier)}"><img loading="lazy" src="${esc(gimg(x.fichier))}" alt=""><span>${esc(x.nom)}</span><small>${x.special ? 'Cadeau spécial' : (+x.pieces).toLocaleString('fr-FR') + ' pièce' + (x.pieces > 1 ? 's' : '')}</small></button>`).join('') || '<p class="hint">Aucun cadeau trouvé.</p>';
+    : shown.map(x => `<button data-f="${esc(x.fichier)}">${x.vide ? '<span style="font-size:46px;line-height:60px">💨</span>' : `<img loading="lazy" src="${esc(gimg(x.fichier))}" alt="">`}<span>${esc(x.nom)}</span><small>${x.vide ? 'Perdu !' : x.special ? 'Cadeau spécial' : (+x.pieces).toLocaleString('fr-FR') + ' pièce' + (x.pieces > 1 ? 's' : '')}</small></button>`).join('') || '<p class="hint">Aucun cadeau trouvé.</p>';
 }
 async function fillRegions() {
   const sel = $('#pickRegion'); if (sel.options.length) return;
@@ -725,7 +741,11 @@ $('#pickGrid').onclick = e => {
   $('#pickModal').hidden = true;
   if (pickFor === 'test' && g.special) return snack('Un cadeau spécial ne s\'envoie pas sur TikTok : mets-le dans un ballon');
   if (pickFor === 'test') { if (sendTest(g.pieces, g.nomEn || g.nom)) snack(`${g.nom} envoyé : ${g.pieces} chance${g.pieces > 1 ? 's' : ''}`); return; }
-  const b = cfg.balloons[pickFor]; b.img = g.fichier; b.name = g.nom; renderBalloons(); persist();
+  const b = cfg.balloons[pickFor];
+  if (g.vide) { Object.assign(b, {empty: true, img: '', emoji: '💨', name: 'Ballon vide', price: 0}); renderBalloons(); persist(); return; }
+  b.empty = false; b.img = g.fichier; b.name = g.nom;
+  if (g.special) snack('Indique la valeur en pièces de ce cadeau spécial'); else b.price = +g.pieces || 0;
+  renderBalloons(); persist();
 };
 $('#tPick').onclick = () => openPick('test');
 $('#cpLink').onclick = () => copy($('#ovLink').textContent);
@@ -752,7 +772,7 @@ function paintState() {
   const ov = $('#pvOv');
   ov.hidden = store.mode === 'demo';
   ov.className = 'pill' + (ovOnline() ? ' ok' : ''); ov.textContent = ovOnline() ? 'Overlay ouvert' : 'Overlay fermé';
-  $('#pvRound').textContent = `Manche ${st.round} · ${Object.keys(st.popped || {}).length}/${cfg.balloons.length} éclatés`;
+  $('#pvRound').textContent = `Manche ${st.round} · ${Object.keys(st.popped || {}).length}/${cfg.balloons.length} éclatés · cagnotte ${Math.floor(+st.pot || 0).toLocaleString('fr-FR')} pièces`;
   $('#testHint').textContent = store.mode === 'demo'
     ? 'Les cadeaux de test passent par le même tirage que les vrais. Regarde l\'aperçu.'
     : 'Les cadeaux de test sont envoyés à ton overlay ouvert (Live Studio ou un autre onglet).';
