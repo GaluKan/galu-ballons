@@ -107,6 +107,12 @@ header .me{margin-left:auto;font-weight:800}
   code.lnk{display:block;background:var(--bg);border:2px dashed var(--line);border-radius:10px;padding:10px;overflow-wrap:anywhere;font-size:13px;filter:blur(5px);transition:filter .2s}
   code.lnk.show{filter:none}
   ol{padding-left:20px}ol li{margin:4px 0}
+  .chstyles button{background:transparent;color:var(--ink);border:2px solid var(--line);display:flex;align-items:center;gap:8px}
+  .chstyles button[aria-pressed=true]{border-color:var(--hot);background:light-dark(#ffe3ec,#3a1526)}
+  .chstyles i{width:22px;height:22px;border-radius:6px;display:inline-block}
+  .ch-row{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;gap:6px;align-items:center}
+  .ch-row .vis{padding:0;background:var(--bg);border:2px solid var(--line);font-size:24px;color:var(--ink)}.ch-row .vis img{width:36px;height:36px;object-fit:contain}
+  .ch-row .x{padding:0;background:transparent;color:var(--mute);border:2px solid var(--line)}
   .ck{display:flex;gap:10px;align-items:center;font-weight:700;margin:10px 0}.ck input{width:22px;min-height:22px;height:22px}
   </style>
   <div class="card">
@@ -124,6 +130,7 @@ header .me{margin-left:auto;font-weight:800}
     <section class="pane" data-pane="regles" hidden>
       <h3>Règles de la jauge</h3>
       <p class="hint">Pas de hasard : les ballons éclatent dans l'ordre de la liste. Toutes les pièces reçues remplissent la jauge du ballon en cours, et le cadeau qui la complète fait éclater le ballon. Le surplus passe au ballon suivant.</p>
+      <label class="ck"><input type="checkbox" id="rOn" data-r="balloonsOn"> Ballons actifs (les cadeaux remplissent les ballons)</label>
       <label class="f" for="rMult">Multiplicateur : jauge d'un ballon = valeur de son cadeau × ce nombre</label><input id="rMult" data-r="mult" type="number" min="0.5" step="0.5">
       <label class="f" for="rMin">Pièces minimum pour participer</label><input id="rMin" data-r="minCoins" type="number" min="1" step="1">
       <label class="ck"><input type="checkbox" id="rAuto" data-r="autoReset"> Regonfler tout seul quand tous les ballons ont éclaté</label>
@@ -164,6 +171,32 @@ header .me{margin-left:auto;font-weight:800}
       <p class="hint" id="winHint"></p>
       <div class="win" id="win"></div>
       <div class="row" style="margin-top:12px"><button class="ghost" id="cpWin">Copier la liste</button><button class="ghost" id="clrWin">Vider l'historique</button></div>
+    </section>
+
+    <section class="pane" data-pane="coffre" hidden>
+      <h3>Coffre surprise</h3>
+      <p class="hint">Un système à part des ballons, avec son propre overlay. Les pièces de tous les cadeaux remplissent la jauge du coffre : à 100 %, il s'ouvre et révèle sa surprise à tout le live. C'est un objectif commun : personne ne « gagne » le coffre.</p>
+      <div class="pv" id="chPv" style="margin-bottom:12px"></div>
+      <div class="row"><button id="chGo">▶ Lancer un nouveau coffre</button><button class="ghost" id="chStop">■ Arrêter</button><button class="ghost" id="chNow">Ouvrir maintenant</button><button class="ghost" id="chClose">Refermer</button></div>
+      <p class="hint" id="chInfo"></p>
+      <label class="f">Style du coffre</label>
+      <div class="chips chstyles" id="chStyles"></div>
+      <label class="f" for="chTitle">Titre affiché</label><input id="chTitle" data-ch="title">
+      <label class="f">Surprises dans le coffre</label>
+      <p class="hint">S'il y en a plusieurs, elles passent dans l'ordre, un coffre après l'autre. Elles restent cachées jusqu'à l'ouverture.</p>
+      <div class="bls" id="chItems"></div>
+      <button class="ghost" id="chAdd" style="margin-top:8px">+ Ajouter une surprise</button>
+      <label class="f" for="chGoal">Pièces nécessaires pour ouvrir le coffre</label><input id="chGoal" data-ch="goal" type="number" min="1" step="1">
+      <label class="f" for="chShake">Il commence à vibrer à partir de (% de la jauge)</label><input id="chShake" data-ch="shakePct" type="number" min="0" max="100" step="5">
+      <label class="ck"><input type="checkbox" id="chAuto" data-ch="auto"> Refermer tout seul et repartir pour un nouveau coffre</label>
+      <label class="f" for="chPause">Temps d'affichage de la surprise avant de refermer (secondes)</label><input id="chPause" data-ch="pause" type="number" min="3" step="1">
+      <label class="ck"><input type="checkbox" id="chShowT" data-ch="showTitle"> Afficher le titre</label>
+      <label class="ck"><input type="checkbox" id="chShowTm" data-ch="showTimer"> Afficher la jauge du coffre</label>
+      <label class="ck"><input type="checkbox" id="chSound" data-ch="sound"> Son à l'ouverture</label>
+      <h3 style="margin-top:18px">Lien du coffre pour Live Studio</h3>
+      <div class="warn">🔒 Lien privé, différent de celui des ballons. Ne le montre pas en live.</div>
+      <code class="lnk" id="chLink" style="margin-top:10px"></code>
+      <div class="row" style="margin-top:10px"><button id="chCp">Copier le lien du coffre</button><button class="ghost" id="chSh">Afficher</button></div>
     </section>
 
     <section class="pane" data-pane="securite" hidden>
@@ -274,6 +307,30 @@ header .me{margin-left:auto;font-weight:800}
 body.ov{background:transparent;overflow:hidden}
 body.ov header,body.ov .snack{display:none}
 #ovRoot{position:fixed;inset:0;overflow:hidden}
+/* Coffre */
+.cst{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;font-family:'Baloo 2',Nunito,sans-serif;color:#fff;overflow:hidden}
+.cst .ct{position:absolute;top:50px;left:0;right:0;text-align:center;font-size:90px;line-height:1;text-shadow:0 5px 0 #b3003c,0 10px 30px #0008}
+.cst .cw{position:absolute;left:50%;top:560px;width:560px;height:504px;margin:-252px 0 0 -280px}
+.cst .cb{position:absolute;inset:0;transform-origin:50% 90%}
+.cst .cb svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 26px 30px #0008)}
+.cst .lid{transform-box:fill-box;transform-origin:50% 100%;transition:transform .7s cubic-bezier(.2,1.4,.4,1)}
+.cst.open .lid{transform:translateY(-150px) rotate(-14deg)}
+.cst.shake .cb{animation:shk .28s linear infinite}
+@keyframes shk{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(calc(var(--a)*-3px),calc(var(--a)*1px)) rotate(calc(var(--a)*-1deg))}75%{transform:translate(calc(var(--a)*3px),calc(var(--a)*-1px)) rotate(calc(var(--a)*1deg))}}
+.cst .ray{position:absolute;left:50%;top:40%;width:1100px;height:1100px;margin:-550px 0 0 -550px;border-radius:50%;background:repeating-conic-gradient(#fff6 0 8deg,transparent 8deg 22deg);opacity:0;transform:scale(.3);transition:opacity .5s,transform .8s;mask:radial-gradient(#000 20%,transparent 65%);-webkit-mask:radial-gradient(#000 20%,transparent 65%);animation:spin 14s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.cst.open .ray{opacity:1;transform:scale(1)}
+.cst .pz{position:absolute;left:50%;top:150px;width:360px;margin-left:-180px;text-align:center;opacity:0;transform:translateY(160px) scale(.2);transition:transform .8s cubic-bezier(.2,1.5,.4,1) .25s,opacity .3s .25s;z-index:3}
+.cst.open .pz{opacity:1;transform:translateY(-200px) scale(1)}
+.cst .pz img{width:320px;height:320px;object-fit:contain;filter:drop-shadow(0 10px 30px #000a)}
+.cst .pz .em{font-size:240px;line-height:320px}
+.cst .pz b{display:block;margin-top:6px;font-size:64px;line-height:1.05;background:#fff;color:#2b0f1d;border-radius:30px;padding:6px 26px;border:6px solid #ff2e6e;white-space:nowrap;margin-left:-200px;margin-right:-200px}
+.cst .tm{position:absolute;left:0;right:0;top:860px;text-align:center}
+.cst .tm .gb{width:760px;height:46px;margin:0 auto;background:#000b;border:6px solid #fff;border-radius:99px;overflow:hidden}
+.cst .tm .gb i{display:block;height:100%;width:0;background:#ffc531;transition:width .6s ease-out}
+.cst .tm span{display:inline-block;margin-top:10px;font:800 44px/1 Nunito,sans-serif;text-shadow:0 3px 8px #000;font-variant-numeric:tabular-nums}
+.cst.h-title .ct,.cst.h-timer .tm,.cst.open .tm{display:none}
+.cst .cf{position:absolute;width:20px;height:30px;border-radius:4px;z-index:4;pointer-events:none}
 </style>
 <div id="ovRoot" hidden></div>
 
@@ -291,7 +348,7 @@ const FIREBASE_CONFIG = {
 // En ligne sur GitHub/GitLab Pages (ou avec ?online) ; sinon mode démo local
 const FIREBASE = /\.(github|gitlab)\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('online') ? FIREBASE_CONFIG : null;
 
-const VERSION = 'v9';
+const VERSION = 'v10';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
@@ -378,7 +435,7 @@ const loadJs = src => new Promise((ok, ko) => { const s = document.createElement
 const COLORS = ['#ff2e6e', '#22b4ff', '#ffc531', '#7c4dff', '#00c48c', '#ff7a1a', '#ff5ad1', '#1ec8c8'];
 const defaults = u => ({
   username: u, eulerKey: '', title: 'Éclate un ballon !',
-  rules: {mult: 4, minCoins: 1, autoReset: true, resetDelay: 10, sound: true, bg: 'transparent'},
+  rules: {balloonsOn: true, mult: 4, minCoins: 1, autoReset: true, resetDelay: 10, sound: true, bg: 'transparent'},
   balloons: [['Rose', 'rose.webp', 30, 1], ['Doughnut', 'doughnut.webp', 25, 30], ['Perfume', 'perfume.webp', 20, 20], ['TikTok Crown', 'tiktok-crown.webp', 12, 299], ['Galaxy', 'galaxy.webp', 8, 1000], ['Lion', 'lion.webp', 5, 29999]]
     .map(([name, img, weight, price], i) => ({id: uid(), name, img, emoji: '🎁', weight, price, color: COLORS[i % 8]}))
 });
@@ -448,10 +505,27 @@ function Engine(id, withLive) {
   const freshOther = s => s?.leader && s.leader.id !== me && Date.now() - s.leader.at < STALE;
   const left = () => cfg.balloons.filter(b => !st.popped[b.id]);
   const cost = b => Math.max(1, Math.round(Math.max(0, +(cfg.rules.mult ?? 4) || 0) * Math.max(0, +b.price || 0)));
+  function chestOpen() {
+    const c = chest(cfg), cs = st.chest ||= {fill: 0, k: 0, n: 0, open: false}, goal = Math.max(1, +c.goal || 1);
+    cs.fill = Math.max(0, (+cs.fill || 0) - goal); cs.open = true; cs.item = (cs.k || 0) % Math.max(1, c.items.length); cs.k = (cs.k || 0) + 1; cs.n = (cs.n || 0) + 1; cs.opens = (cs.opens || 0) + 1; cs.openAt = Date.now();
+    save();
+    if (c.auto) { const n = cs.n; setTimeout(() => { if (st.chest?.n === n && st.chest.open) chestClose(); }, Math.max(3, +c.pause || 20) * 1000); }
+  }
+  function chestClose() {
+    const cs = st.chest; if (!cs) return; cs.open = false; save();
+    if (chest(cfg).running && cs.fill >= Math.max(1, +chest(cfg).goal || 1)) setTimeout(chestOpen, 1500);
+  }
+  function chestGift(coins) {
+    const c = chest(cfg); if (!c.running) return;
+    const cs = st.chest ||= {fill: 0, k: 0, n: 0, open: false};
+    cs.fill = (+cs.fill || 0) + coins;
+    if (!cs.open && cs.fill >= Math.max(1, +c.goal || 1)) chestOpen(); else save();
+  }
   function gift(g) {
     if (!cfg || !st || !lead) return;
     const r = cfg.rules, given = Math.floor(+g.coins || 0);
-    if (given < (r.minCoins || 1)) return;
+    if (given > 0) chestGift(given);
+    if (r.balloonsOn === false || given < (r.minCoins || 1)) return;
     let coins = given, t;
     const pops = [], now = Date.now();
     st.fill = +st.fill || 0;
@@ -485,7 +559,7 @@ function Engine(id, withLive) {
     if (!lead && freshOther(st)) return;
     lead = true; st.leader = {id: me, at: Date.now()}; st.lastSeen = Date.now(); save(); live();
   }
-  store.get('states', id).then(s => { st = s || newState(); beat(); });
+  store.get('states', id).then(s => { st = s || newState(); beat(); if (st.chest?.open && cfg && chest(cfg).auto && Date.now() - (st.chest.openAt || 0) > Math.max(3, +chest(cfg).pause || 20) * 1000) chestClose(); });
   store.watch('states', id, s => {
     if (!s || !st) return;
     if (lead && wrote && !s.leader) { st.oldCopy = Date.now(); save(); return; } // une ancienne version écrit encore par-dessus
@@ -506,6 +580,9 @@ function Engine(id, withLive) {
       if (x.type === 'gift') gift(x.payload);
       else if (x.type === 'reset') reset();
       else if (x.type === 'clearWinners' && st) { st.winners = []; save(); }
+      else if (x.type === 'chestReset' && st) { st.chest = {fill: 0, k: 0, n: (st.chest?.n || 0) + 1, open: false}; save(); }
+      else if (x.type === 'chestOpen' && st && cfg) chestOpen();
+      else if (x.type === 'chestClose' && st) chestClose();
     }
   });
   setInterval(beat, 15000);
@@ -584,6 +661,80 @@ function Stage(host) {
   };
 }
 
+/* ---------- Coffre surprise ---------- */
+const CH_STYLES = {
+  pirate: ['Pirate', '#8b5a2b', '#a96d34', '#3a3a3a', '#d4a017', '#ffcc33'],
+  or: ['Or', '#c9940f', '#f0c040', '#8a6100', '#fff1a8', '#ffffff'],
+  cristal: ['Cristal', '#4fb3e0', '#9fe0ff', '#ffffff', '#e0f7ff', '#ffffff'],
+  noel: ['Noël', '#c8102e', '#e23b4e', '#f5f5f5', '#1f8f3a', '#ffd700'],
+  neon: ['Néon', '#1b1030', '#2a1650', '#ff2e9a', '#22e5ff', '#22e5ff'],
+  argent: ['Argent', '#7f8893', '#b7c0ca', '#454c55', '#e6ebf0', '#ffd700'],
+  bonbon: ['Bonbon', '#ff6fb5', '#ffa3d1', '#ffffff', '#7be0ff', '#fff36b']
+};
+const chDefaults = () => ({style: 'pirate', title: 'Coffre surprise', items: [{name: 'GaluKan Bolt', img: 'speciaux/galukan-bolt.webp', emoji: '🎁'}], goal: 1000, shakePct: 75, auto: true, pause: 20, running: false, showTitle: true, showTimer: true, sound: true});
+const chest = c => { c.chest ||= chDefaults(); const d = chDefaults(); for (const k in d) c.chest[k] ??= d[k]; return c.chest; };
+function chestSVG(st) {
+  const [, body, lid, band, trim, lock] = CH_STYLES[st] || CH_STYLES.pirate, glow = st === 'neon' ? ' style="filter:drop-shadow(0 0 10px #ff2e9a)"' : '';
+  return `<svg viewBox="0 0 400 360" aria-hidden="true"${glow}><defs><clipPath id="lc-${st}"><path d="M40 150V112Q200 24 360 112V150Z"/></clipPath></defs>
+  <rect x="40" y="150" width="320" height="180" rx="16" fill="${body}"/><rect x="40" y="150" width="320" height="180" rx="16" fill="#000" opacity=".12"/>
+  <rect x="92" y="150" width="34" height="180" fill="${band}"/><rect x="274" y="150" width="34" height="180" fill="${band}"/>
+  <rect x="40" y="316" width="320" height="16" rx="6" fill="${trim}"/>
+  <g class="lid"><path d="M40 150V112Q200 24 360 112V150Z" fill="${lid}"/><g clip-path="url(#lc-${st})"><rect x="92" y="20" width="34" height="140" fill="${band}"/><rect x="274" y="20" width="34" height="140" fill="${band}"/></g>
+  <path d="M40 150V112Q200 24 360 112V150Z" fill="none" stroke="${trim}" stroke-width="10"/><ellipse cx="150" cy="80" rx="60" ry="12" fill="#fff" opacity=".22" transform="rotate(-12 150 80)"/>
+  <rect x="172" y="122" width="56" height="64" rx="12" fill="${lock}" stroke="#0004" stroke-width="3"/><circle cx="200" cy="148" r="8" fill="#2b1a10"/><rect x="196" y="150" width="8" height="18" rx="3" fill="#2b1a10"/></g>
+  <rect x="40" y="146" width="320" height="12" rx="4" fill="${trim}"/></svg>`;
+}
+function ChestStage(host) {
+  host.innerHTML = '<div class="cst"><div class="ct"></div><div class="ray"></div><div class="cw"><div class="cb"></div><div class="pz"></div></div><div class="tm"><div class="gb"><i></i></div><span></span></div></div>';
+  const el = host.firstChild, q = x => el.querySelector(x);
+  let cfg = null, st = null, last = '', svgStyle = '';
+  new ResizeObserver(() => { const s = Math.min(host.clientWidth / 1920, host.clientHeight / 1080); el.style.transform = `translate(${(host.clientWidth - 1920 * s) / 2}px,${(host.clientHeight - 1080 * s) / 2}px) scale(${s})`; }).observe(host);
+  function burst() {
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('div'); c.className = 'cf';
+      c.style.cssText = `left:960px;top:520px;background:${COLORS[i % 8]}`; el.append(c);
+      const a = rnd() * Math.PI * 2, v = 250 + rnd() * 520;
+      c.animate([{transform: 'translate(0,0) rotate(0)', opacity: 1}, {transform: `translate(${Math.cos(a) * v}px,${Math.sin(a) * v + 320}px) rotate(${rnd() * 900}deg)`, opacity: 0}], {duration: 1600 + rnd() * 700, easing: 'cubic-bezier(.1,.7,.3,1)'}).onfinish = () => c.remove();
+    }
+  }
+  function tick() {
+    if (!cfg) return;
+    const c = chest(cfg), cs = st?.chest || {}, goal = Math.max(1, +c.goal || 1), fill = Math.floor(+cs.fill || 0);
+    const ph = !c.running ? 'idle' : cs.open ? 'open' : 'closed';
+    if (c.style !== svgStyle) { svgStyle = c.style; q('.cb').innerHTML = chestSVG(c.style); }
+    el.classList.toggle('h-title', !c.showTitle); el.classList.toggle('h-timer', !c.showTimer || ph === 'idle');
+    q('.ct').textContent = c.title || '';
+    el.style.background = host.id === 'ovRoot' ? (cfg.rules?.bg || 'transparent') : 'transparent';
+    const ratio = Math.min(1, fill / goal), sp = Math.min(100, Math.max(0, +(c.shakePct ?? 75))) / 100;
+    q('.tm .gb i').style.width = ratio * 100 + '%';
+    q('.tm span').textContent = `${fill.toLocaleString('fr-FR')} / ${goal.toLocaleString('fr-FR')} pièces`;
+    const shaking = ph === 'closed' && sp < 1 && ratio >= sp;
+    el.classList.toggle('shake', shaking);
+    if (shaking) el.style.setProperty('--a', (1 + (ratio - sp) / (1 - sp || 1) * 4).toFixed(2));
+    const key = ph + ':' + (cs.n || 0);
+    if (key === last) return;
+    const was = last; last = key;
+    if (ph === 'open') {
+      const items = c.items?.length ? c.items : [{name: 'Surprise', emoji: '🎁'}], it = items[(cs.item || 0) % items.length];
+      q('.pz').innerHTML = (it.img ? `<img src="${esc(gimg(it.img))}" alt="">` : `<div class="em">${esc(it.emoji || '🎁')}</div>`) + `<b>${esc(it.name || 'Surprise')}</b>`;
+      el.classList.add('open');
+      if (was && !was.startsWith('open')) { burst(); if (c.sound) popSound(); }
+    } else { el.classList.remove('open'); setTimeout(() => { if (!el.classList.contains('open')) q('.pz').innerHTML = ''; }, 400); }
+  }
+  setInterval(tick, 200);
+  return {update(c, s) { if (c) cfg = c; if (s) st = s; tick(); }};
+}
+function bootChest() {
+  document.body.classList.add('ov');
+  const id = (location.hash.match(/v=([a-f0-9]{64})/) || [])[1];
+  const root = $('#ovRoot'); root.hidden = false;
+  if (!id) { root.innerHTML = '<p style="color:#fff;font:800 28px Nunito;padding:40px;background:#000a">Lien du coffre invalide : recopie-le depuis l\'éditeur.</p>'; return; }
+  const cs = ChestStage(root);
+  Engine(id, true); // le coffre a besoin des cadeaux : il compte lui aussi les pièces
+  store.watch('vaults', id, c => c && cs.update(c));
+  store.watch('states', id, s => s && cs.update(null, s));
+}
+
 /* ---------- Overlay (lien pour Live Studio) ---------- */
 function bootOverlay() {
   document.body.classList.add('ov');
@@ -652,7 +803,7 @@ function showToken(t, title, done) {
   $('#tokGo').onclick = () => { $('#tokModal').hidden = true; $('#tokVal').textContent = ''; done(); };
 }
 
-const TABS = [['ballons', 'Ballons'], ['regles', 'Règles'], ['test', 'Tester'], ['live', 'Live'], ['gagnants', 'Gagnants'], ['securite', 'Sécurité']];
+const TABS = [['ballons', 'Ballons'], ['regles', 'Règles'], ['test', 'Tester'], ['live', 'Live'], ['gagnants', 'Gagnants'], ['coffre', '🧰 Coffre'], ['securite', 'Sécurité']];
 $('#tabs').innerHTML = TABS.map(([k, l], i) => `<button role="tab" data-t="${k}" aria-selected="${!i}">${l}</button>`).join('');
 $('#tabs').onclick = e => {
   const k = e.target.dataset?.t; if (!k) return;
@@ -669,9 +820,9 @@ async function openApp() {
   $('#meTag').textContent = '@' + sess.u;
   if (!stage) stage = Stage($('#pv'));
   if (store.mode === 'demo' && !openApp.engine) { openApp.engine = 1; Engine(sess.id, false); }
-  unsub.push(store.watch('states', sess.id, s => { if (s) { st = s; stage.update(cfg, st); paintState(); } }));
+  unsub.push(store.watch('states', sess.id, s => { if (s) { st = s; stage.update(cfg, st); chStage?.update(cfg, st); paintState(); } }));
   unsub.push(store.watch('cmds', sess.id, d => cmdList = d?.list || []));
-  fillForm(); renderBalloons(); stage.update(cfg, st); paintState();
+  fillForm(); fillChest(); renderBalloons(); stage.update(cfg, st); paintState();
 }
 const ovOnline = () => store.mode === 'demo' || Date.now() - (st?.lastSeen || 0) < 45000;
 function persist() { clearTimeout(saveT); stage.update(cfg); saveT = setTimeout(() => store.set('vaults', sess.id, cfg), 350); paintOdds(); }
@@ -687,11 +838,44 @@ async function stateAction(type) {
   await store.set('states', sess.id, s);
 }
 
+let chStage;
+function fillChest() {
+  const c = chest(cfg);
+  if (!chStage) chStage = ChestStage($('#chPv'));
+  $('#chStyles').innerHTML = Object.entries(CH_STYLES).map(([k, v]) => `<button data-st="${k}" aria-pressed="${c.style === k}"><i style="background:linear-gradient(${v[2]} 50%,${v[1]} 50%);border:2px solid ${v[4]}"></i>${v[0]}</button>`).join('');
+  document.querySelectorAll('[data-ch]').forEach(e => { const v = c[e.dataset.ch]; e.type === 'checkbox' ? e.checked = !!v : e.value = v ?? ''; });
+  $('#chLink').textContent = location.origin + location.pathname + '?coffre&r=' + VERSION + '#v=' + sess.id;
+  renderChItems(); chStage.update(cfg, st);
+}
+function renderChItems() {
+  const c = chest(cfg);
+  $('#chItems').innerHTML = c.items.map((it, i) => `<div class="ch-row"><button class="vis" data-cpick="${i}" aria-label="Choisir la surprise ${i + 1}">${vis(it)}</button><input data-ci="${i}" value="${esc(it.name)}" aria-label="Nom de la surprise ${i + 1}"><button class="x" data-cdel="${i}" aria-label="Supprimer la surprise ${i + 1}">✕</button></div>`).join('');
+}
+function chSave() { persist(); chStage?.update(cfg); }
+$('#chStyles').onclick = e => { const k = e.target.closest('[data-st]')?.dataset.st; if (!k) return; chest(cfg).style = k; document.querySelectorAll('#chStyles button').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === k)); chSave(); };
+document.querySelectorAll('[data-ch]').forEach(e => e.addEventListener(e.type === 'checkbox' ? 'change' : 'input', () => {
+  const c = chest(cfg), k = e.dataset.ch; c[k] = e.type === 'checkbox' ? e.checked : e.type === 'number' ? Math.max(0, +e.value || 0) : e.value; chSave();
+}));
+$('#chItems').oninput = e => { const i = e.target.dataset?.ci; if (i === undefined) return; chest(cfg).items[i].name = e.target.value; chSave(); };
+$('#chItems').onclick = e => {
+  const pk = e.target.closest('[data-cpick]'); if (pk) return openPick({chest: +pk.dataset.cpick});
+  const d = e.target.closest('[data-cdel]')?.dataset.cdel; if (d === undefined) return;
+  const c = chest(cfg); if (c.items.length <= 1) return snack('Il faut au moins une surprise');
+  c.items.splice(+d, 1); renderChItems(); chSave();
+};
+$('#chAdd').onclick = () => { chest(cfg).items.push({name: 'Rose', img: 'rose.webp', emoji: '🎁'}); renderChItems(); chSave(); };
+const chCmd = (type, msg) => { if (!ovOnline()) return snack('Ouvre l\'overlay du coffre ou des ballons'); cmd(type); snack(msg); };
+$('#chGo').onclick = () => { chest(cfg).running = true; chSave(); chCmd('chestReset', 'Nouveau coffre lancé'); };
+$('#chStop').onclick = () => { chest(cfg).running = false; chSave(); snack('Coffre arrêté'); };
+$('#chNow').onclick = () => { chest(cfg).running = true; chSave(); chCmd('chestOpen', 'Coffre ouvert'); };
+$('#chClose').onclick = () => chCmd('chestClose', 'Coffre refermé');
+$('#chCp').onclick = () => copy($('#chLink').textContent);
+$('#chSh').onclick = () => $('#chLink').classList.toggle('show');
 function fillForm() {
   const h = hud(cfg.rules);
   $('#hudBox').innerHTML = HUD.map(([k, l]) => `<label class="ck"><input type="checkbox" data-h="${k}" ${h[k] ? 'checked' : ''}> ${l}</label>`).join('');
   $('#cTitle').value = cfg.title || '';
-  cfg.rules.mult ??= 4;
+  cfg.rules.mult ??= 4; cfg.rules.balloonsOn ??= true;
   cfg.balloons = cfg.balloons.filter(b => !b.empty); if (!cfg.balloons.length) cfg.balloons = defaults(sess.u).balloons;
   document.querySelectorAll('[data-r]').forEach(e => { const v = cfg.rules[e.dataset.r]; e.type === 'checkbox' ? e.checked = !!v : e.value = v ?? ''; });
   $('#lUser').value = '@' + cfg.username; $('#lKey').value = cfg.eulerKey || '';
@@ -800,7 +984,7 @@ async function fillRegions() {
 }
 function openPick(target) {
   pickFor = target;
-  $('#pickTitle').textContent = target === 'test' ? 'Envoyer un cadeau de test' : 'Cadeau dans le ballon ' + (target + 1);
+  $('#pickTitle').textContent = target === 'test' ? 'Envoyer un cadeau de test' : typeof target === 'object' ? 'Surprise ' + (target.chest + 1) + ' du coffre' : 'Cadeau dans le ballon ' + (target + 1);
   $('#pickQ').value = ''; $('#pickModal').hidden = false; drawPick();
 }
 $('#pickTabs').onclick = async e => {
@@ -819,6 +1003,7 @@ $('#pickGrid').onclick = e => {
   if (fv) { const F = favs(), i = F.indexOf(fv); i < 0 ? F.push(fv) : F.splice(i, 1); persist(); drawPick(); return; }
   const g = cur.find(x => x.fichier === e.target.closest('[data-f]')?.dataset.f); if (!g) return;
   $('#pickModal').hidden = true;
+  if (pickFor && typeof pickFor === 'object') { chest(cfg).items[pickFor.chest] = {name: shownName(g), img: g.fichier, emoji: '🎁'}; renderChItems(); chSave(); return; }
   if (pickFor === 'test' && g.special) return snack('Un cadeau spécial ne s\'envoie pas sur TikTok : mets-le dans un ballon');
   if (pickFor === 'test') { if (sendTest(g.pieces, g.nomEn || g.nom)) snack(`${shownName(g)} envoyé : ${g.pieces.toLocaleString('fr-FR')} pièce${g.pieces > 1 ? 's' : ''}`); return; }
   const b = cfg.balloons[pickFor];
@@ -845,6 +1030,8 @@ $('#rotB').onclick = async () => {
 };
 
 function paintState() {
+  const cc = chest(cfg), cs = st.chest || {};
+  $('#chInfo').textContent = !cc.running ? 'Coffre arrêté : clique « Lancer un nouveau coffre ».' : cs.open ? 'Coffre ouvert !' : `Coffre en cours : ${Math.floor(+cs.fill || 0).toLocaleString('fr-FR')} / ${(+cc.goal || 1).toLocaleString('fr-FR')} pièces · ${cs.opens || 0} ouverture${(cs.opens || 0) > 1 ? 's' : ''}. Teste-le avec l'onglet Tester.`;
   const c = st.conn || {};
   const lv = $('#pvLive');
   lv.className = 'pill' + (c.s === 'live' ? ' ok' : c.s && c.s !== 'off' ? ' wait' : '');
@@ -872,7 +1059,8 @@ setInterval(() => { if (sess && st) paintState(); }, 15000);
       store = fireStore();
     } catch { store = localStore(); }
   } else store = localStore();
-  new URLSearchParams(location.search).has('overlay') ? bootOverlay() : bootEditor();
+  const qs = new URLSearchParams(location.search);
+  qs.has('coffre') ? bootChest() : qs.has('overlay') ? bootOverlay() : bootEditor();
 })();
 }
 </script>
