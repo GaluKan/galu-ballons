@@ -186,7 +186,13 @@ header .me{margin-left:auto;font-weight:800}
 .modal ul{padding-left:20px;margin:8px 0}.modal li{margin:5px 0}
 .modal .card.pick{max-width:760px;max-height:92vh;overflow:auto}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:10px;max-height:52vh;overflow:auto}
-.pgrid button{background:var(--bg);color:var(--ink);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;height:auto;font-weight:700;font-size:13px;line-height:1.2}
+.pgrid .pc{position:relative}
+.pgrid .pk{width:100%;background:var(--bg);color:var(--ink);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;height:100%;font-weight:700;font-size:13px;line-height:1.2}
+.pgrid .pc.used .pk{opacity:.45}
+.pgrid .fv{position:absolute;top:2px;right:2px;min-height:32px;width:32px;padding:0;background:transparent;color:var(--mute);font-size:18px}
+.pgrid .fv.on{color:#f5a700}
+.pchips{margin-top:8px}.pchips button{min-height:36px;padding:0 12px;font-size:14px;background:transparent;color:var(--ink);border:2px solid var(--line)}
+.pchips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pgrid img{width:60px;height:60px;object-fit:contain}.pgrid small{color:var(--mute)}
 .snack{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:800;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
 .snack.on{opacity:1}
@@ -214,7 +220,14 @@ header .me{margin-left:auto;font-weight:800}
     <div class="row"><h2 id="pickTitle" style="flex:1 1 auto"></h2><button class="ghost" id="pickX" style="flex:none" aria-label="Fermer">✕</button></div>
     <div class="tabs" id="pickTabs" role="tablist"><button data-l="SP" aria-selected="false">⭐ Spéciaux</button><button data-l="FR" aria-selected="true">🇫🇷 France</button><button data-l="NEW" aria-selected="false">🆕 Nouveautés</button><button data-l="WORLD" aria-selected="false">🌍 Autres pays</button></div>
     <select id="pickRegion" hidden style="margin:8px 0" aria-label="Pays"></select>
-    <input id="pickQ" placeholder="Rechercher : rose, lion, univers…" autocomplete="off" style="margin-top:8px">
+    <input id="pickQ" placeholder="Rechercher : rose, lion, père noël…" autocomplete="off" style="margin-top:8px">
+    <div class="row" style="margin-top:8px">
+      <select id="fEv" aria-label="Événement"><option value="">Tous les événements</option><option value="rank">🏆 Classement du moment</option><option value="xmas">🎄 Noël et hiver</option><option value="ny">🎆 Nouvel an</option><option value="love">❤️ Saint-Valentin</option><option value="hallo">🎃 Halloween</option><option value="anniv">🎂 Anniversaires</option><option value="fest">🎉 LIVE Fest</option><option value="excl">🔒 Exclusifs</option><option value="fav">⭐ Mes favoris</option></select>
+      <select id="fSort" aria-label="Trier"><option value="up">Prix croissant</option><option value="down">Prix décroissant</option><option value="az">Nom A → Z</option></select>
+    </div>
+    <div class="chips pchips" id="fPrice"></div>
+    <label class="ck" style="margin:6px 0 0"><input type="checkbox" id="fHide"> Masquer ceux déjà dans mes ballons</label>
+    <p class="hint" id="pickCount" style="margin:6px 0 0"></p>
     <div class="pgrid" id="pickGrid"></div>
   </div>
 </div>
@@ -310,6 +323,12 @@ function loadList(k) {
     return a;
   }).catch(() => { delete lists[k]; return null; });
 }
+let EXTRA = {rank: new Set(), fest: new Set(), excl: new Set(), fr: {}};
+const extraP = Promise.all([fetch(CAT + 'ajouts.json').then(r => r.json()).catch(() => ({})), fetch(CAT + 'mes-cadeaux.json').then(r => r.json()).catch(() => [])]).then(([a, m]) => {
+  EXTRA.fr = a.nomsFr || {};
+  EXTRA.rank = new Set([...Object.keys(a.nomsFr || {}), ...Object.keys(a.nomsTikTok || {}), ...(a.cadeaux || []).map(c => c.fichier)]);
+  for (const c of m || []) { if (/fest/i.test(c.groupe)) EXTRA.fest.add(c.fichier); if (/exclu/i.test(c.groupe)) EXTRA.excl.add(c.fichier); }
+});
 loadList('FR');
 const gimg = f => f.includes('/') ? f : CAT + encodeURIComponent(f); // « speciaux/… » = image de ce dépôt
 const vis = (b, cls) => b.img ? `<img src="${esc(gimg(b.img))}" alt="" class="${cls || ''}">` : esc(b.emoji || '🎁');
@@ -702,19 +721,49 @@ $('#tChips').onclick = e => { const n = +e.target.dataset?.c; if (n) sendTest(n)
 $('#tSend').onclick = () => { const n = Math.floor(+$('#tCoins').value); if (n > 0) sendTest(n); };
 
 let pickFor = null, pickL = 'FR', cur = [], drawN = 0;
+const PRICES = [['Tous', 0, Infinity], ['1', 1, 1], ['2 – 9', 2, 9], ['10 – 99', 10, 99], ['100 – 999', 100, 999], ['1 000 – 9 999', 1000, 9999], ['10 000 +', 10000, Infinity]];
+let fPrice = 0;
+$('#fPrice').innerHTML = PRICES.map(([l], i) => `<button data-p="${i}" aria-pressed="${!i}">${l}</button>`).join('');
+$('#fPrice').onclick = e => { const i = e.target.dataset?.p; if (i === undefined) return; fPrice = +i; document.querySelectorAll('#fPrice button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === i)); drawPick(); };
+const KW = {
+  xmas: /santa|christmas|xmas|no[eë]l|reindeer|gingerbread|snow|sleigh|wreath|mistletoe|candy.?cane|jingle|winter|frost|festive|holiday|ornament|cozy/i,
+  ny: /new.?year|nouvel|2025|2026|firework|countdown|champagne|cheers/i,
+  love: /valentin|cupid|love|amour|kiss/i,
+  hallo: /hallow|pumpkin|witch|ghost|spooky|zombie|skull|vampire|monster/i,
+  anniv: /anniversary|birthday|anniv|cake/i
+};
+const favs = () => cfg.favs ||= [];
+const shownName = x => EXTRA.fr[x.fichier] || x.nom;
+function filtered() {
+  const q = $('#pickQ').value.trim().toLowerCase(), ev = $('#fEv').value, [, lo, hi] = PRICES[fPrice];
+  const used = new Set(cfg.balloons.map(b => b.img).filter(Boolean)), hide = $('#fHide').checked;
+  let a = cur.filter(x => {
+    if (q && ![x.nom, x.nomEn, EXTRA.fr[x.fichier]].some(t => (t || '').toLowerCase().includes(q))) return false;
+    if (fPrice && (x.special || x.pieces < lo || x.pieces > hi)) return false;
+    if (hide && used.has(x.fichier)) return false;
+    if (ev === 'fav') return favs().includes(x.fichier);
+    if (ev === 'rank' || ev === 'fest' || ev === 'excl') return EXTRA[ev].has(x.fichier);
+    if (ev) return KW[ev].test(`${x.nom} ${x.nomEn || ''} ${x.fichier} ${EXTRA.fr[x.fichier] || ''}`);
+    return true;
+  });
+  const sort = $('#fSort').value;
+  if (pickL !== 'SP') a = [...a].sort(sort === 'az' ? (x, y) => shownName(x).localeCompare(shownName(y), 'fr') : sort === 'down' ? (x, y) => y.pieces - x.pieces : (x, y) => x.pieces - y.pieces);
+  return {a, used};
+}
 async function drawPick() {
   const n = ++drawN, g = $('#pickGrid');
   const key = pickL === 'WORLD' ? $('#pickRegion').value : pickL;
   if (!key) return;
   g.innerHTML = '<p class="hint">Chargement des cadeaux…</p>';
-  const list = await loadList(key);
+  const [list] = await Promise.all([loadList(key), extraP]);
   if (n !== drawN) return;
   cur = list || [];
-  const q = $('#pickQ').value.trim().toLowerCase();
-  const shown = cur.filter(x => !q || x.nom.toLowerCase().includes(q) || (x.nomEn || '').toLowerCase().includes(q)).slice(0, 200);
-  g.innerHTML = !list ? '<p class="hint">Catalogue indisponible ici : il se charge sur galukan.github.io.</p>'
-    : shown.map(x => `<button data-f="${esc(x.fichier)}">${x.vide ? '<span style="font-size:46px;line-height:60px">💨</span>' : `<img loading="lazy" src="${esc(gimg(x.fichier))}" alt="">`}<span>${esc(x.nom)}</span><small>${x.vide ? 'Perdu !' : x.special ? 'Cadeau spécial' : (+x.pieces).toLocaleString('fr-FR') + ' pièce' + (x.pieces > 1 ? 's' : '')}</small></button>`).join('') || '<p class="hint">Aucun cadeau trouvé.</p>';
+  if (!list) { g.innerHTML = '<p class="hint">Catalogue indisponible ici : il se charge sur galukan.github.io.</p>'; $('#pickCount').textContent = ''; return; }
+  const {a, used} = filtered(), F = favs();
+  $('#pickCount').textContent = `${a.length} cadeau${a.length > 1 ? 'x' : ''}${a.length > 240 ? ' : les 240 premiers sont affichés, affine ta recherche' : ''}`;
+  g.innerHTML = a.slice(0, 240).map(x => `<div class="pc${used.has(x.fichier) ? ' used' : ''}"><button class="pk" data-f="${esc(x.fichier)}">${x.vide ? '<span style="font-size:46px;line-height:60px">💨</span>' : `<img loading="lazy" src="${esc(gimg(x.fichier))}" alt="">`}<span>${esc(shownName(x))}</span><small>${x.vide ? 'Perdu !' : x.special ? 'Cadeau spécial' : (+x.pieces).toLocaleString('fr-FR') + ' pièce' + (x.pieces > 1 ? 's' : '')}</small></button>${x.vide ? '' : `<button class="fv${F.includes(x.fichier) ? ' on' : ''}" data-fav="${esc(x.fichier)}" aria-label="Favori">${F.includes(x.fichier) ? '★' : '☆'}</button>`}</div>`).join('') || '<p class="hint">Aucun cadeau ne correspond à ces filtres.</p>';
 }
+['#fEv', '#fSort', '#fHide'].forEach(k => $(k).onchange = drawPick);
 async function fillRegions() {
   const sel = $('#pickRegion'); if (sel.options.length) return;
   const idx = await loadList('IDX') || [];
@@ -737,13 +786,15 @@ $('#pickRegion').onchange = drawPick;
 $('#pickQ').oninput = drawPick;
 $('#pickX').onclick = () => $('#pickModal').hidden = true;
 $('#pickGrid').onclick = e => {
+  const fv = e.target.closest('[data-fav]')?.dataset.fav;
+  if (fv) { const F = favs(), i = F.indexOf(fv); i < 0 ? F.push(fv) : F.splice(i, 1); persist(); drawPick(); return; }
   const g = cur.find(x => x.fichier === e.target.closest('[data-f]')?.dataset.f); if (!g) return;
   $('#pickModal').hidden = true;
   if (pickFor === 'test' && g.special) return snack('Un cadeau spécial ne s\'envoie pas sur TikTok : mets-le dans un ballon');
-  if (pickFor === 'test') { if (sendTest(g.pieces, g.nomEn || g.nom)) snack(`${g.nom} envoyé : ${g.pieces} chance${g.pieces > 1 ? 's' : ''}`); return; }
+  if (pickFor === 'test') { if (sendTest(g.pieces, g.nomEn || g.nom)) snack(`${shownName(g)} envoyé : ${g.pieces} chance${g.pieces > 1 ? 's' : ''}`); return; }
   const b = cfg.balloons[pickFor];
   if (g.vide) { Object.assign(b, {empty: true, img: '', emoji: '💨', name: 'Ballon vide', price: 0}); renderBalloons(); persist(); return; }
-  b.empty = false; b.img = g.fichier; b.name = g.nom;
+  b.empty = false; b.img = g.fichier; b.name = shownName(g);
   if (g.special) snack('Indique la valeur en pièces de ce cadeau spécial'); else b.price = +g.pieces || 0;
   renderBalloons(); persist();
 };
