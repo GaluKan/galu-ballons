@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Galu Ballons</title>
-<meta name="claude:search" content="Jeu interactif pour live TikTok où les spectateurs éclatent des ballons en envoyant des cadeaux : chaque pièce donne une chance. Un éditeur permet de choisir le cadeau caché dans chaque ballon, sa rareté et les probabilités, avec un aperçu de l'overlay 1920x1080, un simulateur de cadeaux et l'historique des gagnants. Ballons colorés qui flottent et explosent en confettis, style fête foraine.">
+<meta name="claude:search" content="Jeu interactif pour live TikTok : chaque ballon contient un cadeau visible et une jauge qui se remplit avec les pièces des spectateurs ; le cadeau qui complète la jauge fait éclater le ballon. Un éditeur permet de choisir les cadeaux TikTok, leur ordre et le multiplicateur, avec aperçu de l'overlay 1920x1080, simulateur et historique des gagnants. Ballons colorés et confettis, style fête foraine.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -85,7 +85,8 @@ header .me{margin-left:auto;font-weight:800}
   .hint{color:var(--mute);font-size:14px;margin:4px 0 14px}
   label.f{display:block;font-weight:800;font-size:14px;margin:12px 0 4px}
   .bls{display:grid;gap:8px}
-  .bl-row{display:grid;grid-template-columns:44px 64px minmax(0,1fr) 92px 72px 56px 44px;gap:6px;align-items:center}
+  .bl-row{display:grid;grid-template-columns:44px 64px minmax(0,1fr) 92px 96px 44px 44px;gap:6px;align-items:center}
+  .bl-row .up{padding:0;background:transparent;color:var(--ink);border:2px solid var(--line)}
   .bl-row input[type=color]{padding:2px;height:44px}
   .bl-row .pct{font-weight:800;text-align:right;font-size:14px}
   .bl-row .vis{padding:0;background:var(--bg);border:2px solid var(--line);font-size:24px;color:var(--ink)}
@@ -93,7 +94,7 @@ header .me{margin-left:auto;font-weight:800}
   .win img{width:30px;height:30px;object-fit:contain}
   .bl-row .x{padding:0;background:transparent;color:var(--mute);border:2px solid var(--line)}
   .bl-head{font-size:12px;color:var(--mute);font-weight:800}
-  @media(max-width:560px){.bl-row{grid-template-columns:44px 56px minmax(0,1fr) minmax(0,1fr) 44px;padding-bottom:8px;border-bottom:1px solid var(--line)}.bl-row .nm{grid-column:3/5;grid-row:1}.bl-row .x{grid-column:5;grid-row:1}.bl-row .pr{grid-column:1/4;grid-row:2}.bl-row .w{grid-column:4;grid-row:2}.bl-row .pct{grid-column:5;grid-row:2;text-align:center}.bl-head{display:none}}
+  @media(max-width:560px){.bl-row{grid-template-columns:44px 56px minmax(0,1fr) minmax(0,1fr) 44px;padding-bottom:8px;border-bottom:1px solid var(--line)}.bl-row .nm{grid-column:3/5;grid-row:1}.bl-row .x{grid-column:5;grid-row:1}.bl-row .pr{grid-column:1/4;grid-row:2}.bl-row .pct{grid-column:4;grid-row:2;text-align:center}.bl-row .up{grid-column:5;grid-row:2}.bl-head{display:none}}
   .odds{display:grid;gap:6px;margin-top:8px}
   .odds div{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:14px}
   .bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--hot)}
@@ -113,24 +114,18 @@ header .me{margin-left:auto;font-weight:800}
 
     <section class="pane" data-pane="ballons">
       <h3>Les ballons et leurs cadeaux</h3>
-      <p class="hint">Touche l'image d'un ballon pour choisir le cadeau TikTok qu'il contient (Spéciaux, France, Nouveautés ou autres pays). La valeur (en pièces) se remplit toute seule avec le prix du cadeau : un ballon reste verrouillé 🔒 tant que la cagnotte n'atteint pas sa valeur × le multiplicateur (onglet Règles). Le poids fixe la rareté parmi les ballons déverrouillés. Un ballon vide 💨 éclate mais ne fait rien gagner. </p>
+      <p class="hint">Touche l'image d'un ballon pour choisir son cadeau. La valeur se remplit avec le prix du cadeau, et la jauge = valeur × multiplicateur (onglet Règles). Les ballons éclatent de haut en bas : ↑ pour changer l'ordre.</p>
       <label class="f" for="cTitle">Titre affiché</label><input id="cTitle" data-c="title">
-      <div class="bl-row bl-head" style="margin-top:14px"><span>Couleur</span><span>Image</span><span>Cadeau</span><span>Valeur</span><span>Poids</span><span>Chance</span><span></span></div>
+      <div class="bl-row bl-head" style="margin-top:14px"><span>Couleur</span><span>Image</span><span>Cadeau</span><span>Valeur</span><span>Jauge</span><span>Ordre</span><span></span></div>
       <div class="bls" id="bls"></div>
-      <div class="row" style="margin-top:12px"><button id="addB">+ Ajouter un ballon</button><button class="ghost" id="addV">+ Ballon vide 💨</button><button class="ghost" id="shufB">Mélanger l'ordre</button><button class="ghost" id="resetB">Nouvelle manche</button></div>
+      <div class="row" style="margin-top:12px"><button id="addB">+ Ajouter un ballon</button><button class="ghost" id="shufB">Trier par valeur</button><button class="ghost" id="resetB">Nouvelle manche</button></div>
     </section>
 
     <section class="pane" data-pane="regles" hidden>
-      <h3>Règles du hasard</h3>
-      <p class="hint">Chaque pièce envoyée = une tentative indépendante, tirée avec le générateur sécurisé du navigateur.</p>
-      <label class="f" for="rChance">Chance d'éclater un ballon, par pièce (%)</label><input id="rChance" data-r="chance" type="number" min="0" max="100" step="0.01">
-      <div class="odds" id="odds"></div>
-      <label class="f" for="rMult">Multiplicateur : la cagnotte doit atteindre la valeur du cadeau × ce nombre pour pouvoir éclater son ballon</label><input id="rMult" data-r="mult" type="number" min="0" step="0.5">
-      <p class="hint">Chaque pièce reçue remplit la cagnotte. Quand un ballon éclate, sa valeur × le multiplicateur est retirée de la cagnotte.</p>
-      <label class="f" for="rMax">Ballons max éclatés par un seul cadeau (0 = illimité)</label><input id="rMax" data-r="maxPops" type="number" min="0" step="1">
+      <h3>Règles de la jauge</h3>
+      <p class="hint">Pas de hasard : les ballons éclatent dans l'ordre de la liste. Toutes les pièces reçues remplissent la jauge du ballon en cours, et le cadeau qui la complète fait éclater le ballon. Le surplus passe au ballon suivant.</p>
+      <label class="f" for="rMult">Multiplicateur : jauge d'un ballon = valeur de son cadeau × ce nombre</label><input id="rMult" data-r="mult" type="number" min="0.5" step="0.5">
       <label class="f" for="rMin">Pièces minimum pour participer</label><input id="rMin" data-r="minCoins" type="number" min="1" step="1">
-      <label class="f" for="rMode">Contenu des ballons</label>
-      <select id="rMode" data-r="mode"><option value="mystery">Mystère (révélé quand il éclate)</option><option value="visible">Visible sur chaque ballon</option></select>
       <label class="ck"><input type="checkbox" id="rAuto" data-r="autoReset"> Regonfler tout seul quand tous les ballons ont éclaté</label>
       <label class="f" for="rDelay">Délai avant la nouvelle manche (secondes)</label><input id="rDelay" data-r="resetDelay" type="number" min="3" step="1">
       <label class="ck"><input type="checkbox" id="rSound" data-r="sound"> Son « pop » à l'éclatement</label>
@@ -171,7 +166,7 @@ header .me{margin-left:auto;font-weight:800}
     <section class="pane" data-pane="securite" hidden>
       <h3>Sécurité du compte</h3>
       <p class="hint" id="secTxt"></p>
-      <div class="warn">⚠️ Ton token ne doit jamais être partagé : avec lui, n'importe qui peut modifier tes ballons, tes cadeaux et tes chances.</div>
+      <div class="warn">⚠️ Ton token ne doit jamais être partagé : avec lui, n'importe qui peut modifier tes ballons, tes cadeaux et tes règles.</div>
       <div class="row" style="margin-top:12px"><button id="rotB">Générer un nouveau token</button><button class="ghost" id="outB">Se déconnecter de cet appareil</button></div>
       <p class="hint" style="margin-top:12px">Un nouveau token annule l'ancien et change le lien de l'overlay : pense à le recoller dans Live Studio.</p>
     </section>
@@ -207,7 +202,7 @@ header .me{margin-left:auto;font-weight:800}
       <ul>
         <li>Ne le donne à personne, même à quelqu'un qui dit venir de TikTok ou de ton agence.</li>
         <li>Ne le montre jamais en live ni en capture d'écran.</li>
-        <li>Avec lui, n'importe qui peut modifier ton jeu, tes cadeaux et tes chances.</li>
+        <li>Avec lui, n'importe qui peut modifier ton jeu, tes cadeaux et tes règles.</li>
         <li>Note-le dans un endroit sûr : sans lui, tu ne pourras plus ouvrir ce jeu sur un autre appareil.</li>
       </ul>
     </div>
@@ -241,7 +236,7 @@ header .me{margin-left:auto;font-weight:800}
 .stage .tt span{display:inline-block;margin-top:14px;font-size:32px;font-weight:800;background:#fff;color:#2b0f1d;border-radius:99px;padding:4px 26px;box-shadow:0 6px 0 #ff2e6e}
 .stage .chip{position:absolute;top:40px;left:40px;font:800 26px Nunito,sans-serif;background:#000a;border-radius:99px;padding:8px 22px}
 .stage .chip.on{background:#00c48c;color:#04261a}
-.stage .field{position:absolute;left:90px;right:90px;top:250px;bottom:150px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:26px 44px}
+.stage .field{position:absolute;left:90px;right:90px;top:240px;bottom:170px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:90px 54px}
 .stage .b{position:relative;width:var(--s);height:calc(var(--s)*1.42);animation:fl 4.2s ease-in-out infinite;animation-delay:var(--d)}
 @keyframes fl{50%{transform:translateY(-18px) rotate(2deg)}}
 .stage .b svg{width:100%;height:100%;color:var(--c);overflow:visible;filter:drop-shadow(0 12px 14px #0006)}
@@ -250,8 +245,11 @@ header .me{margin-left:auto;font-weight:800}
 .stage .b.pop svg .body{opacity:0}
 .stage .b.pop .in{top:26%;font-size:calc(var(--s)*.44)}
 .stage .b.pop .lb{background:#ff2e6e;color:#fff}
-.stage .b.lock svg .body,.stage .b.lock .in{opacity:.45;filter:grayscale(.6)}
-.stage .b.lock .lb{background:#2b0f1d;color:#fff}
+.stage .b.wait svg .body,.stage .b.wait .in{opacity:.55}
+.stage .b.act svg{filter:drop-shadow(0 0 26px #fff) drop-shadow(0 12px 14px #0006)}
+.stage .gb{position:absolute;left:0;right:0;bottom:-50px;height:24px;background:#000a;border:4px solid #fff;border-radius:99px;overflow:hidden}
+.stage .gb i{display:block;height:100%;width:0;background:#ffc531;transition:width .6s ease-out}
+.stage .gt{position:absolute;left:-40%;right:-40%;bottom:-92px;text-align:center;font:800 calc(var(--s)*.13) Nunito,sans-serif;text-shadow:0 2px 6px #000}
 .stage .b.boom svg .body{animation:boom .45s ease-out}
 @keyframes boom{0%{opacity:1;transform:scale(1)}40%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:scale(1.6)}}
 .stage .b svg .body{transform-box:fill-box;transform-origin:center}
@@ -311,9 +309,8 @@ async function copy(t) { try { await navigator.clipboard.writeText(t); snack('Co
 /* ---------- Catalogue des cadeaux TikTok (repris de Galu Overlay, liste France) ---------- */
 const CAT = 'https://galukan.github.io/galu-overlay/images/';
 const byName = {}, lists = {};
-const VIDE = {nom: 'Ballon vide (rien à gagner)', fichier: '__vide', vide: true, special: true};
 function loadList(k) {
-  if (k === 'SP') return lists[k] ||= fetch('speciaux/speciaux.json').then(r => r.json()).catch(() => []).then(a => { for (const g of a) byName[g.nom.toLowerCase()] ||= g; return [VIDE, ...a]; });
+  if (k === 'SP') return lists[k] ||= fetch('speciaux/speciaux.json').then(r => r.json()).catch(() => []).then(a => { for (const g of a) byName[g.nom.toLowerCase()] ||= g; return a; });
   const file = k === 'FR' ? 'france.json' : k === 'NEW' ? 'nouveautes.json' : k === 'IDX' ? 'regions/index.json' : 'regions/' + k + '.json';
   return lists[k] ||= fetch(CAT + file).then(r => r.json()).then(d => {
     if (k === 'IDX') return d;
@@ -374,11 +371,11 @@ const loadJs = src => new Promise((ok, ko) => { const s = document.createElement
 const COLORS = ['#ff2e6e', '#22b4ff', '#ffc531', '#7c4dff', '#00c48c', '#ff7a1a', '#ff5ad1', '#1ec8c8'];
 const defaults = u => ({
   username: u, eulerKey: '', title: 'Éclate un ballon !',
-  rules: {chance: 1, mult: 4, maxPops: 0, minCoins: 1, mode: 'mystery', autoReset: true, resetDelay: 10, sound: true, bg: 'transparent'},
+  rules: {mult: 4, minCoins: 1, autoReset: true, resetDelay: 10, sound: true, bg: 'transparent'},
   balloons: [['Rose', 'rose.webp', 30, 1], ['Doughnut', 'doughnut.webp', 25, 30], ['Perfume', 'perfume.webp', 20, 20], ['TikTok Crown', 'tiktok-crown.webp', 12, 299], ['Galaxy', 'galaxy.webp', 8, 1000], ['Lion', 'lion.webp', 5, 29999]]
     .map(([name, img, weight, price], i) => ({id: uid(), name, img, emoji: '🎁', weight, price, color: COLORS[i % 8]}))
 });
-const newState = () => ({round: 1, pot: 0, popped: {}, winners: [], ev: {n: 0}, conn: {s: 'off'}, lastSeen: 0});
+const newState = () => ({round: 1, fill: 0, popped: {}, winners: [], ev: {n: 0}, conn: {s: 'off'}, lastSeen: 0});
 
 /* ---------- Connexion live (WebSocket Euler Stream) ---------- */
 function connectLive(u, key, onGift, onStatus) {
@@ -437,41 +434,30 @@ function Engine(id, withLive) {
   let cfg = null, st = null, lastSeq = null, t, stopLive, liveKey = '';
   const save = () => { clearTimeout(t); t = setTimeout(() => store.set('states', id, st), 200); };
   const left = () => cfg.balloons.filter(b => !st.popped[b.id]);
-  function pick(list) {
-    const tot = list.reduce((a, b) => a + Math.max(0, +b.weight || 0), 0);
-    if (tot <= 0) return list[Math.floor(rnd() * list.length)];
-    let x = rnd() * tot;
-    for (const b of list) { x -= Math.max(0, +b.weight || 0); if (x < 0) return b; }
-    return list[list.length - 1];
-  }
+  const cost = b => Math.max(1, Math.round(Math.max(0, +(cfg.rules.mult ?? 4) || 0) * Math.max(0, +b.price || 0)));
   function gift(g) {
     if (!cfg || !st) return;
-    const r = cfg.rules, coins = Math.floor(+g.coins || 0);
-    if (coins < (r.minCoins || 1)) return;
-    const p = Math.min(Math.max(+r.chance || 0, 0), 100) / 100, pops = [], m = Math.max(0, +(r.mult ?? 4) || 0);
-    const cost = b => m * Math.max(0, +b.price || 0);
-    let pool = left(), done = false;
-    st.pot = +st.pot || 0;
-    for (let i = 0; i < coins; i++) {
-      st.pot++; // chaque pièce remplit la cagnotte
-      if (done || !pool.length || rnd() >= p) continue;
-      const ok = pool.filter(b => st.pot >= cost(b)); // seuls les ballons déverrouillés peuvent éclater
-      if (!ok.length) continue;
-      const b = pick(ok); pops.push(b); pool = pool.filter(x => x !== b); st.pot -= cost(b);
-      if (r.maxPops > 0 && pops.length >= r.maxPops) done = true;
-    }
-    const now = Date.now();
-    for (const b of pops) {
-      st.popped[b.id] = {by: g.user, nick: g.nick, at: now, empty: !!b.empty};
-      if (!b.empty) st.winners.unshift({user: g.user, nick: g.nick, gift: b.name, emoji: b.emoji || '', img: b.img || '', coins, round: st.round, at: now});
+    const r = cfg.rules, given = Math.floor(+g.coins || 0);
+    if (given < (r.minCoins || 1)) return;
+    let coins = given, t;
+    const pops = [], now = Date.now();
+    st.fill = +st.fill || 0;
+    // pas de hasard : le ballon en cours se remplit, le cadeau qui complète la jauge le fait éclater
+    while (coins > 0 && (t = left()[0])) {
+      const need = cost(t) - st.fill;
+      if (coins >= need) {
+        coins -= need; st.fill = 0; pops.push(t);
+        st.popped[t.id] = {by: g.user, nick: g.nick, at: now};
+        st.winners.unshift({user: g.user, nick: g.nick, gift: t.name, emoji: t.emoji || '', img: t.img || '', coins: given, round: st.round, at: now});
+      } else { st.fill += coins; coins = 0; }
     }
     st.winners = st.winners.slice(0, 300);
     const cleared = !left().length;
-    st.ev = {n: (st.ev?.n || 0) + 1, kind: 'gift', user: g.user, nick: g.nick, coins, giftName: g.giftName || '', pops: pops.map(b => b.id), cleared};
+    st.ev = {n: (st.ev?.n || 0) + 1, kind: 'gift', user: g.user, nick: g.nick, coins: given, giftName: g.giftName || '', pops: pops.map(b => b.id), cleared};
     save();
     if (cleared && pops.length && r.autoReset) setTimeout(reset, Math.max(3, +r.resetDelay || 10) * 1000);
   }
-  function reset() { if (!st) return; st.popped = {}; st.round++; st.ev = {n: (st.ev?.n || 0) + 1, kind: 'reset'}; save(); }
+  function reset() { if (!st) return; st.popped = {}; st.fill = 0; st.round++; st.ev = {n: (st.ev?.n || 0) + 1, kind: 'reset'}; save(); }
   function status(s) { if (!st) return; st.conn = {s, u: cfg?.username}; save(); }
   function live() {
     if (!withLive || !cfg) return;
@@ -506,20 +492,25 @@ function Stage(host) {
     const r = cfg.rules;
     stage.style.background = host.id === 'ovRoot' ? r.bg : 'transparent';
     q('.tt b').textContent = cfg.title || '';
-    q('.tt span').textContent = `1 pièce = 1 chance · Cagnotte : ${Math.floor(+st.pot || 0).toLocaleString('fr-FR')} pièces`;
-    const m = Math.max(0, +(r.mult ?? 4) || 0), need = b => m * Math.max(0, +b.price || 0);
+    const need = b => Math.max(1, Math.round(Math.max(0, +(r.mult ?? 4) || 0) * Math.max(0, +b.price || 0)));
+    const tgt = cfg.balloons.find(b => !st.popped?.[b.id]), fill = Math.floor(+st.fill || 0), fr = n => n.toLocaleString('fr-FR');
+    q('.tt span').textContent = tgt ? 'Le cadeau qui remplit la jauge fait éclater le ballon !' : 'Tous les ballons ont éclaté !';
     const c = st.conn || {}, chip = q('.chip');
     chip.className = 'chip' + (c.s === 'live' ? ' on' : '');
     chip.textContent = c.s === 'live' ? `● En direct · @${c.u}` : c.s === 'off' || !c.u ? 'Live non connecté' : `En attente du live de @${c.u}…`;
     q('.feed').innerHTML = (st.winners || []).slice(0, 4).map(w => `<div>${vis(w, 'fi')} ${esc(w.nick)} · ${esc(w.gift)}</div>`).join('');
-    const locked = cfg.balloons.filter(b => !st.popped?.[b.id] && (+st.pot || 0) < need(b)).map(b => b.id);
-    const s2 = JSON.stringify([cfg.balloons, r.mode, st.popped, locked]);
-    if (s2 === sig) return; sig = s2;
+    const s2 = JSON.stringify([cfg.balloons, st.popped, r.mult]);
+    if (s2 !== sig) { sig = s2; build(tgt, need); }
+    const bar = q('.b.act .gb i'), txt = q('.b.act .gt');
+    if (tgt && bar) { bar.style.width = Math.min(100, fill / need(tgt) * 100) + '%'; txt.textContent = `${fr(fill)} / ${fr(need(tgt))}`; }
+  }
+  function build(tgt, need) {
+    const r = cfg.rules;
     const n = cfg.balloons.length, size = n <= 6 ? 230 : n <= 10 ? 190 : n <= 16 ? 150 : n <= 24 ? 120 : 96;
     const f = q('.field'); f.style.setProperty('--s', size + 'px');
     f.innerHTML = cfg.balloons.map((b, i) => {
-      const p = st.popped?.[b.id], show = p || r.mode === 'visible', lk = locked.includes(b.id);
-      return `<div class="b${p ? ' pop' : lk ? ' lock' : ''}" data-id="${esc(b.id)}" style="--c:${esc(b.color)};--d:-${(i * .73) % 4}s">${BAL}<div class="in">${show ? vis(b) : '?'}</div><div class="lb">${p ? (b.empty ? '💨 ' : '🎉 ') + esc(p.nick || p.by) : lk ? '🔒 ' + (show ? need(b).toLocaleString('fr-FR') : '') : show ? esc(b.name) : 'n° ' + (i + 1)}</div></div>`;
+      const p = st.popped?.[b.id], act = b === tgt;
+      return `<div class="b${p ? ' pop' : act ? ' act' : ' wait'}" data-id="${esc(b.id)}" style="--c:${esc(b.color)};--d:-${(i * .73) % 4}s">${BAL}<div class="in">${vis(b)}</div><div class="lb">${p ? '🎉 ' + esc(p.nick || p.by) : esc(b.name)}</div>${act ? '<div class="gb"><i></i></div><div class="gt"></div>' : ''}</div>`;
     }).join('');
   }
   function confetti(el) {
@@ -537,12 +528,12 @@ function Stage(host) {
   function play(ev) {
     if (ev.kind === 'reset') return flash('.toast', '🎈 Nouvelle manche : les ballons sont regonflés !', 3500);
     if (ev.kind !== 'gift') return;
-    if (!ev.pops?.length) { const gi = byName[String(ev.giftName || '').toLowerCase()]; return flash('.toast', `${gi ? `<img class="ti" src="${esc(gimg(gi.fichier))}" alt="">` : ''}${esc(ev.nick)} · ${ev.coins} chance${ev.coins > 1 ? 's' : ''} · raté, retente !`, 2800); }
+    if (!ev.pops?.length) { const gi = byName[String(ev.giftName || '').toLowerCase()]; return flash('.toast', `${gi ? `<img class="ti" src="${esc(gimg(gi.fichier))}" alt="">` : ''}${esc(ev.nick)} +${ev.coins.toLocaleString('fr-FR')} dans la jauge !`, 2800); }
     const all = ev.pops.map(id => cfg.balloons.find(b => b.id === id)).filter(Boolean), won = all.filter(b => !b.empty), nv = all.length - won.length;
     all.forEach(b => { const el = q(`.b[data-id="${CSS.escape(b.id)}"]`); if (el) { el.classList.add('boom'); confetti(el); } });
     if (cfg.rules.sound) popSound();
     const end = ev.cleared ? '<span style="font-size:36px">Tous les ballons ont éclaté !</span>' : '';
-    flash('.banner', won.length ? `<b>💥 ${esc(ev.nick)}</b><span>gagne ${won.map(b => vis(b, 'bi') + ' ' + esc(b.name)).join(', ')}</span>${nv ? `<span style="font-size:36px">+ ${nv} ballon${nv > 1 ? 's' : ''} vide${nv > 1 ? 's' : ''} 💨</span>` : ''}${end}`
+    flash('.banner', won.length ? `<b>💥 ${esc(ev.nick)}</b><span>fait éclater le ballon et gagne ${won.map(b => vis(b, 'bi') + ' ' + esc(b.name)).join(', ')}</span>${nv ? `<span style="font-size:36px">+ ${nv} ballon${nv > 1 ? 's' : ''} vide${nv > 1 ? 's' : ''} 💨</span>` : ''}${end}`
       : `<b>💨 ${esc(ev.nick)}</b><span>Ballon vide… rien gagné cette fois !</span>${end}`, 4500);
   }
   return {
@@ -663,6 +654,7 @@ async function stateAction(type) {
 function fillForm() {
   $('#cTitle').value = cfg.title || '';
   cfg.rules.mult ??= 4;
+  cfg.balloons = cfg.balloons.filter(b => !b.empty); if (!cfg.balloons.length) cfg.balloons = defaults(sess.u).balloons;
   document.querySelectorAll('[data-r]').forEach(e => { const v = cfg.rules[e.dataset.r]; e.type === 'checkbox' ? e.checked = !!v : e.value = v ?? ''; });
   $('#lUser').value = '@' + cfg.username; $('#lKey').value = cfg.eulerKey || '';
   $('#ovLink').textContent = location.origin + location.pathname + '?overlay#v=' + sess.id;
@@ -678,10 +670,8 @@ document.querySelectorAll('[data-r]').forEach(e => e.addEventListener(e.tagName 
 $('#lKey').oninput = e => { cfg.eulerKey = e.target.value.trim(); persist(); };
 
 function paintOdds() {
-  const p = Math.min(Math.max(+cfg.rules.chance || 0, 0), 100) / 100;
-  $('#odds').innerHTML = [1, 10, 99, 299, 1000, 5000].map(n => { const v = (1 - (1 - p) ** n) * 100; return `<div><span>${n.toLocaleString('fr-FR')} pièce${n > 1 ? 's' : ''}</span><span class="bar"><i style="width:${v}%"></i></span><b>${v >= 99.95 ? '≈100' : v.toFixed(v < 10 ? 1 : 0)} %</b></div>`; }).join('');
-  const tot = cfg.balloons.reduce((a, b) => a + Math.max(0, +b.weight || 0), 0) || 1;
-  document.querySelectorAll('.bl-row[data-i] .pct').forEach(e => e.textContent = pct(Math.max(0, +cfg.balloons[e.parentNode.dataset.i].weight || 0) / tot * 100));
+  const m = Math.max(0, +(cfg.rules.mult ?? 4) || 0);
+  document.querySelectorAll('.bl-row[data-i] .pct').forEach(e => e.textContent = Math.max(1, Math.round(m * Math.max(0, +cfg.balloons[e.parentNode.dataset.i].price || 0))).toLocaleString('fr-FR'));
 }
 function renderBalloons() {
   $('#bls').innerHTML = cfg.balloons.map((b, i) => `<div class="bl-row" data-i="${i}">
@@ -689,25 +679,25 @@ function renderBalloons() {
     <button class="vis" data-pick="${i}" aria-label="Choisir le cadeau du ballon ${i + 1}">${vis(b)}</button>
     <input class="nm" data-k="name" value="${esc(b.name)}" aria-label="Nom du cadeau ${i + 1}">
     <input class="pr" data-k="price" type="number" min="0" step="1" value="${esc(b.price ?? 0)}" placeholder="Valeur" aria-label="Valeur en pièces du ballon ${i + 1}">
-    <input class="w" data-k="weight" type="number" min="0" step="1" value="${esc(b.weight)}" aria-label="Poids du ballon ${i + 1}">
     <span class="pct"></span>
+    <button class="up" data-up="${i}" aria-label="Monter le ballon ${i + 1}" ${i ? '' : 'disabled'}>↑</button>
     <button class="x" data-del="${i}" aria-label="Supprimer le ballon ${i + 1}">✕</button></div>`).join('');
   paintOdds();
 }
 $('#bls').oninput = e => {
   const row = e.target.closest('.bl-row'), k = e.target.dataset.k; if (!row || !k) return;
-  cfg.balloons[row.dataset.i][k] = k === 'weight' || k === 'price' ? Math.max(0, +e.target.value || 0) : e.target.value;
+  cfg.balloons[row.dataset.i][k] = k === 'price' ? Math.max(0, +e.target.value || 0) : e.target.value;
   persist();
 };
 $('#bls').onclick = e => {
   const pk = e.target.closest('[data-pick]'); if (pk) return openPick(+pk.dataset.pick);
+  const up = e.target.closest('[data-up]'); if (up) { const j = +up.dataset.up, a = cfg.balloons; [a[j - 1], a[j]] = [a[j], a[j - 1]]; renderBalloons(); persist(); return; }
   const i = e.target.closest('[data-del]')?.dataset.del; if (i === undefined) return;
   if (cfg.balloons.length <= 1) return snack('Il faut au moins un ballon');
   cfg.balloons.splice(+i, 1); renderBalloons(); persist();
 };
-$('#addB').onclick = () => { cfg.balloons.push({id: uid(), name: 'Rose', img: 'rose.webp', emoji: '🎁', weight: 10, price: 1, color: COLORS[cfg.balloons.length % 8]}); renderBalloons(); persist(); };
-$('#addV').onclick = () => { cfg.balloons.push({id: uid(), name: 'Ballon vide', img: '', emoji: '💨', empty: true, weight: 20, price: 0, color: COLORS[cfg.balloons.length % 8]}); renderBalloons(); persist(); };
-$('#shufB').onclick = () => { const a = cfg.balloons; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } renderBalloons(); persist(); snack('Ordre mélangé'); };
+$('#addB').onclick = () => { cfg.balloons.push({id: uid(), name: 'Rose', img: 'rose.webp', emoji: '🎁', price: 1, color: COLORS[cfg.balloons.length % 8]}); renderBalloons(); persist(); };
+$('#shufB').onclick = () => { cfg.balloons.sort((a, b) => (+a.price || 0) - (+b.price || 0)); renderBalloons(); persist(); snack('Du moins cher au plus cher'); };
 $('#resetB').onclick = () => { stateAction('reset'); snack('Ballons regonflés'); };
 
 $('#tChips').innerHTML = [1, 5, 99, 299, 1000, 34999].map(n => `<button data-c="${n}">${n.toLocaleString('fr-FR')} pièce${n > 1 ? 's' : ''}</button>`).join('');
@@ -791,7 +781,7 @@ $('#pickGrid').onclick = e => {
   const g = cur.find(x => x.fichier === e.target.closest('[data-f]')?.dataset.f); if (!g) return;
   $('#pickModal').hidden = true;
   if (pickFor === 'test' && g.special) return snack('Un cadeau spécial ne s\'envoie pas sur TikTok : mets-le dans un ballon');
-  if (pickFor === 'test') { if (sendTest(g.pieces, g.nomEn || g.nom)) snack(`${shownName(g)} envoyé : ${g.pieces} chance${g.pieces > 1 ? 's' : ''}`); return; }
+  if (pickFor === 'test') { if (sendTest(g.pieces, g.nomEn || g.nom)) snack(`${shownName(g)} envoyé : ${g.pieces.toLocaleString('fr-FR')} pièce${g.pieces > 1 ? 's' : ''}`); return; }
   const b = cfg.balloons[pickFor];
   if (g.vide) { Object.assign(b, {empty: true, img: '', emoji: '💨', name: 'Ballon vide', price: 0}); renderBalloons(); persist(); return; }
   b.empty = false; b.img = g.fichier; b.name = shownName(g);
@@ -823,9 +813,9 @@ function paintState() {
   const ov = $('#pvOv');
   ov.hidden = store.mode === 'demo';
   ov.className = 'pill' + (ovOnline() ? ' ok' : ''); ov.textContent = ovOnline() ? 'Overlay ouvert' : 'Overlay fermé';
-  $('#pvRound').textContent = `Manche ${st.round} · ${Object.keys(st.popped || {}).length}/${cfg.balloons.length} éclatés · cagnotte ${Math.floor(+st.pot || 0).toLocaleString('fr-FR')} pièces`;
+  $('#pvRound').textContent = `Manche ${st.round} · ${Object.keys(st.popped || {}).length}/${cfg.balloons.length} éclatés · jauge ${Math.floor(+st.fill || 0).toLocaleString('fr-FR')} pièces`;
   $('#testHint').textContent = store.mode === 'demo'
-    ? 'Les cadeaux de test passent par le même tirage que les vrais. Regarde l\'aperçu.'
+    ? 'Les cadeaux de test remplissent la jauge comme les vrais. Regarde l\'aperçu.'
     : 'Les cadeaux de test sont envoyés à ton overlay ouvert (Live Studio ou un autre onglet).';
   const w = st.winners || [];
   $('#winHint').textContent = w.length ? `${w.length} gain${w.length > 1 ? 's' : ''} enregistré${w.length > 1 ? 's' : ''}.` : 'Aucun gagnant pour l\'instant.';
