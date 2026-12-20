@@ -114,7 +114,7 @@ header .me{margin-left:auto;font-weight:800}
   .chstyles button{background:transparent;color:var(--ink);border:2px solid var(--line);display:flex;align-items:center;gap:8px}
   .chstyles button[aria-pressed=true]{border-color:var(--hot);background:light-dark(#ffe3ec,#3a1526)}
   .chstyles i{width:22px;height:22px;border-radius:6px;display:inline-block}
-  .ch-row{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;gap:6px;align-items:center}
+  .ch-row{display:grid;grid-template-columns:64px minmax(0,1fr) 100px 44px;gap:6px;align-items:center}
   .ch-row .vis{padding:0;background:var(--bg);border:2px solid var(--line);font-size:24px;color:var(--ink)}.ch-row .vis img{width:36px;height:36px;object-fit:contain}
   .ch-row .x{padding:0;background:transparent;color:var(--mute);border:2px solid var(--line)}
   .ck{display:flex;gap:10px;align-items:center;font-weight:700;margin:10px 0}.ck input{width:22px;min-height:22px;height:22px}
@@ -194,8 +194,12 @@ header .me{margin-left:auto;font-weight:800}
       <div data-for="coins">
         <label class="f" for="chContent">Contenu du coffre</label>
         <select id="chContent" data-ch="content"><option value="surprise">🎁 Surprise : révélée à tout le live, sans gagnant</option><option value="visible">👀 Cadeau visible : le cadeau qui remplit le coffre le remporte</option></select>
-        <label class="f" for="chGoal">🎯 Objectif en pièces</label><input id="chGoal" data-ch="goal" type="number" min="1" step="1">
-        <label class="f" for="chShake">📳 Trembler à partir de (pièces)</label><input id="chShake" data-ch="shakeFrom" type="number" min="0" step="1">
+        <label class="ck"><input type="checkbox" id="chAutoG" data-ch="autoGoal"> 🎯 Objectif automatique = prix du cadeau × multiplicateur</label>
+        <div data-goal="auto"><label class="f" for="chMult">✖️ Multiplicateur du prix du cadeau</label><input id="chMult" data-ch="mult" type="number" min="0.5" step="0.5">
+        <p class="hint" id="chGoalTxt"></p>
+        <label class="f" for="chShakeP">📳 Trembler à partir de (% de l'objectif)</label><input id="chShakeP" data-ch="shakePct" type="number" min="0" max="100" step="5"></div>
+        <div data-goal="manual"><label class="f" for="chGoal">🎯 Objectif en pièces</label><input id="chGoal" data-ch="goal" type="number" min="1" step="1">
+        <label class="f" for="chShake">📳 Trembler à partir de (pièces)</label><input id="chShake" data-ch="shakeFrom" type="number" min="0" step="1"></div>
         <label class="f" for="chSet">📊 Progression (mettre le total à)</label>
         <div class="row"><input id="chSet" type="number" min="0" step="1" placeholder="nombre de pièces, puis Entrée"><button class="ghost" id="chZero" style="flex:0 0 auto">🔄 Remise à 0</button></div>
         <p class="hint">Fixe les pièces déjà dans le coffre. S'applique en direct.</p>
@@ -383,7 +387,7 @@ const FIREBASE_CONFIG = {
 // En ligne sur GitHub/GitLab Pages (ou avec ?online) ; sinon mode démo local
 const FIREBASE = /\.(github|gitlab)\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('online') ? FIREBASE_CONFIG : null;
 
-const VERSION = 'v11';
+const VERSION = 'v12';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
@@ -543,7 +547,7 @@ function Engine(id, withLive) {
   const cost = b => Math.max(1, Math.round(Math.max(0, +(cfg.rules.mult ?? 4) || 0) * Math.max(0, +b.price || 0)));
   const csOf = () => st.chest ||= {fill: 0, k: 0, n: 0, open: false, startAt: Date.now()};
   function chestOpen(winner = null) {
-    const c = chest(cfg), cs = csOf(), goal = Math.max(1, +c.goal || 1);
+    const c = chest(cfg), cs = csOf(), goal = chGoal(c, cs);
     if ((c.mode || 'coins') === 'coins' && cs.fill >= goal) cs.fill -= goal;
     cs.open = true; cs.winner = winner; cs.item = (cs.k || 0) % Math.max(1, c.items.length); cs.k = (cs.k || 0) + 1; cs.n = (cs.n || 0) + 1; cs.opens = (cs.opens || 0) + 1; cs.openAt = Date.now();
     if (winner) st.winners = [{user: winner.user, nick: winner.nick, gift: '🧰 ' + (c.items[cs.item]?.name || 'Coffre'), emoji: c.items[cs.item]?.emoji || '', img: c.items[cs.item]?.img || '', coins: winner.coins || 0, round: 'coffre', at: Date.now()}, ...(st.winners || [])].slice(0, 300);
@@ -554,13 +558,13 @@ function Engine(id, withLive) {
     const cs = st.chest; if (!cs) return;
     cs.open = false; cs.winner = null; cs.startAt = Date.now(); cs.touched = false; cs.n = (cs.n || 0) + 1; save();
     const c = chest(cfg);
-    if (c.running && (c.mode || 'coins') === 'coins' && cs.fill >= Math.max(1, +c.goal || 1)) setTimeout(() => chestOpen(null), 1500);
+    if (c.running && (c.mode || 'coins') === 'coins' && cs.fill >= chGoal(c, cs)) setTimeout(() => chestOpen(null), 1500);
   }
   function chestGift(coins, g) {
     const c = chest(cfg); if (!c.running || (c.mode || 'coins') !== 'coins') return;
     const cs = csOf(); cs.touched = true;
     cs.fill = (+cs.fill || 0) + coins;
-    if (!cs.open && cs.fill >= Math.max(1, +c.goal || 1)) chestOpen(c.content === 'visible' ? {user: g.user, nick: g.nick, coins} : null); else save();
+    if (!cs.open && cs.fill >= chGoal(c, cs)) chestOpen(c.content === 'visible' ? {user: g.user, nick: g.nick, coins} : null); else save();
   }
   function chat(m) {
     if (!lead || !cfg || !st) return;
@@ -635,7 +639,7 @@ function Engine(id, withLive) {
       else if (x.type === 'reset') reset();
       else if (x.type === 'clearWinners' && st) { st.winners = []; save(); }
       else if (x.type === 'chestReset' && st) { st.chest = {fill: 0, k: st.chest?.k || 0, n: (st.chest?.n || 0) + 1, opens: st.chest?.opens || 0, open: false, startAt: Date.now()}; save(); }
-      else if (x.type === 'chestSet' && st) { const cs = csOf(); cs.fill = Math.max(0, Math.floor(+x.payload.fill || 0)); cs.touched = true; save(); if (cfg && chest(cfg).running && !cs.open && (chest(cfg).mode || 'coins') === 'coins' && cs.fill >= Math.max(1, +chest(cfg).goal || 1)) chestOpen(null); }
+      else if (x.type === 'chestSet' && st) { const cs = csOf(); cs.fill = Math.max(0, Math.floor(+x.payload.fill || 0)); cs.touched = true; save(); if (cfg && chest(cfg).running && !cs.open && (chest(cfg).mode || 'coins') === 'coins' && cs.fill >= chGoal(chest(cfg), cs)) chestOpen(null); }
       else if (x.type === 'chat') chat(x.payload);
       else if (x.type === 'chestOpen' && st && cfg) chestOpen(null);
       else if (x.type === 'chestClose' && st) chestClose();
@@ -775,7 +779,13 @@ function chestSVG(st) {
   <rect x="172" y="122" width="56" height="64" rx="12" fill="${lock}" stroke="${line}" stroke-width="3"/><circle cx="200" cy="148" r="8" fill="#2b1a10"/><rect x="196" y="150" width="8" height="18" rx="3" fill="#2b1a10"/></g>
   <rect x="40" y="146" width="320" height="12" rx="4" fill="${trim}"/></svg>`;
 }
-const chDefaults = () => ({style: 'bois', title: 'Coffre au trésor', mode: 'coins', content: 'surprise', items: [{name: 'GaluKan Bolt', img: 'speciaux/galukan-bolt.webp', emoji: '🎁'}], goal: 1000, shakeFrom: 750, question: '', answers: '', timer: 0, soundType: 'tresor', volume: 80, auto: false, pause: 20, show: 'always', running: false, showTitle: true, showTimer: true});
+const chDefaults = () => ({style: 'bois', title: 'Coffre au trésor', mode: 'coins', content: 'surprise', items: [{name: 'GaluKan Bolt', img: 'speciaux/galukan-bolt.webp', emoji: '🎁'}], autoGoal: true, mult: 4, shakePct: 75, goal: 1000, shakeFrom: 750, question: '', answers: '', timer: 0, soundType: 'tresor', volume: 80, auto: false, pause: 20, show: 'always', running: false, showTitle: true, showTimer: true});
+// objectif du coffre : prix du cadeau en cours × multiplicateur (ou objectif fixe)
+function chGoal(c, cs) {
+  const it = c.items?.[((cs?.k) || 0) % Math.max(1, c.items?.length || 1)], pr = +it?.price || 0;
+  return c.autoGoal !== false && pr > 0 ? Math.max(1, Math.round(pr * Math.max(0.5, +c.mult || 4))) : Math.max(1, +c.goal || 1);
+}
+const chShakeAt = (c, goal) => c.autoGoal !== false ? goal * Math.min(100, Math.max(0, +(c.shakePct ?? 75))) / 100 : +c.shakeFrom || 0;
 const chest = c => { c.chest ||= chDefaults(); const d = chDefaults(); for (const k in d) c.chest[k] ??= d[k]; return c.chest; };
 function ChestStage(host) {
   host.innerHTML = '<div class="cst"><div class="ct"></div><div class="ray"></div><div class="cw"><div class="cb"></div><div class="pz"></div></div><div class="tm"><div class="gb"><i></i></div><span></span><b class="tmr"></b></div><div class="qq"></div><div class="vz"></div><div class="wn"></div></div>';
@@ -792,7 +802,7 @@ function ChestStage(host) {
   }
   function tick() {
     if (!cfg) return;
-    const c = chest(cfg), cs = st?.chest || {}, goal = Math.max(1, +c.goal || 1), fill = Math.floor(+cs.fill || 0), mode = c.mode || 'coins';
+    const c = chest(cfg), cs = st?.chest || {}, goal = chGoal(c, cs), fill = Math.floor(+cs.fill || 0), mode = c.mode || 'coins';
     const ph = !c.running ? 'idle' : cs.open ? 'open' : 'closed', now = Date.now();
     const sk = CH_ALIAS[c.style] || c.style;
     if (sk !== svgStyle) { svgStyle = sk; q('.cb').innerHTML = chestSVG(sk); }
@@ -813,7 +823,8 @@ function ChestStage(host) {
     if (q('.vz').dataset.k !== vz) { q('.vz').dataset.k = vz; q('.vz').innerHTML = vz; }
     let shaking = false;
     if (ph === 'closed') {
-      if (mode === 'coins' && +c.shakeFrom > 0 && fill >= +c.shakeFrom) { shaking = true; el.style.setProperty('--a', (1 + Math.min(1, (fill - c.shakeFrom) / Math.max(1, goal - c.shakeFrom)) * 4).toFixed(2)); }
+      const sa = chShakeAt(c, goal);
+      if (mode === 'coins' && sa > 0 && sa < goal && fill >= sa) { shaking = true; el.style.setProperty('--a', (1 + Math.min(1, (fill - sa) / Math.max(1, goal - sa)) * 4).toFixed(2)); }
       else if (tmr != null && ratio >= .8) { shaking = true; el.style.setProperty('--a', (1 + (ratio - .8) / .2 * 4).toFixed(2)); }
     }
     el.classList.toggle('shake', shaking);
@@ -958,11 +969,14 @@ function fillChest() {
 }
 function renderChItems() {
   const c = chest(cfg);
-  $('#chItems').innerHTML = c.items.map((it, i) => `<div class="ch-row"><button class="vis" data-cpick="${i}" aria-label="Choisir la surprise ${i + 1}">${vis(it)}</button><input data-ci="${i}" value="${esc(it.name)}" aria-label="Nom de la surprise ${i + 1}"><button class="x" data-cdel="${i}" aria-label="Supprimer la surprise ${i + 1}">✕</button></div>`).join('');
+  $('#chItems').innerHTML = c.items.map((it, i) => `<div class="ch-row"><button class="vis" data-cpick="${i}" aria-label="Choisir la surprise ${i + 1}">${vis(it)}</button><input data-ci="${i}" value="${esc(it.name)}" aria-label="Nom de la surprise ${i + 1}"><input data-cp="${i}" type="number" min="0" step="1" value="${esc(it.price ?? 0)}" placeholder="Prix" title="Prix du cadeau en pièces" aria-label="Prix de la surprise ${i + 1} en pièces"><button class="x" data-cdel="${i}" aria-label="Supprimer la surprise ${i + 1}">✕</button></div>`).join('');
 }
 function chSave() { persist(); chStage?.update(cfg); chModeUI(); }
 function chModeUI() {
-  const c = chest(cfg), m = c.mode || 'coins';
+  const c = chest(cfg), m = c.mode || 'coins', au = c.autoGoal !== false;
+  document.querySelectorAll('[data-goal]').forEach(e => e.hidden = e.dataset.goal !== (au ? 'auto' : 'manual'));
+  const it = c.items?.[((st?.chest?.k) || 0) % Math.max(1, c.items?.length || 1)];
+  $('#chGoalTxt').textContent = it && +it.price > 0 ? `Cadeau en cours : ${it.name} à ${(+it.price).toLocaleString('fr-FR')} pièces × ${c.mult || 4} = objectif de ${chGoal(c, st?.chest).toLocaleString('fr-FR')} pièces.` : 'Ce cadeau n\'a pas de prix (cadeau spécial) : indique son prix dans la liste ci-dessous, sinon l\'objectif fixe est utilisé.';
   document.querySelectorAll('[data-for]').forEach(e => e.hidden = e.dataset.for !== m);
   $('#chItemsL').textContent = m === 'coins' && c.content === 'visible' ? 'Cadeaux dans le coffre (visibles)' : 'Surprises dans le coffre';
 }
@@ -972,14 +986,20 @@ document.querySelectorAll('[data-ch]').forEach(e => e.addEventListener(e.type ==
   if (k === 'goal' && !(+c.shakeFrom < c.goal)) { c.shakeFrom = Math.round(c.goal * .75); $('#chShake').value = c.shakeFrom; }
   chSave();
 }));
-$('#chItems').oninput = e => { const i = e.target.dataset?.ci; if (i === undefined) return; chest(cfg).items[i].name = e.target.value; chSave(); };
+$('#chItems').oninput = e => {
+  const i = e.target.dataset?.ci, j = e.target.dataset?.cp;
+  if (i !== undefined) chest(cfg).items[i].name = e.target.value;
+  else if (j !== undefined) chest(cfg).items[j].price = Math.max(0, +e.target.value || 0);
+  else return;
+  chSave();
+};
 $('#chItems').onclick = e => {
   const pk = e.target.closest('[data-cpick]'); if (pk) return openPick({chest: +pk.dataset.cpick});
   const d = e.target.closest('[data-cdel]')?.dataset.cdel; if (d === undefined) return;
   const c = chest(cfg); if (c.items.length <= 1) return snack('Il faut au moins une surprise');
   c.items.splice(+d, 1); renderChItems(); chSave();
 };
-$('#chAdd').onclick = () => { chest(cfg).items.push({name: 'Rose', img: 'rose.webp', emoji: '🎁'}); renderChItems(); chSave(); };
+$('#chAdd').onclick = () => { chest(cfg).items.push({name: 'Rose', img: 'rose.webp', emoji: '🎁', price: 1}); renderChItems(); chSave(); };
 const chCmd = (type, msg) => { if (!ovOnline()) return snack('Ouvre l\'overlay du coffre ou des ballons'); cmd(type); snack(msg); };
 $('#chGo').onclick = () => { chest(cfg).running = true; chSave(); chCmd('chestReset', 'Nouveau coffre lancé'); };
 $('#chStop').onclick = () => { chest(cfg).running = false; chSave(); snack('Coffre arrêté'); };
@@ -1123,7 +1143,7 @@ $('#pickGrid').onclick = e => {
   if (fv) { const F = favs(), i = F.indexOf(fv); i < 0 ? F.push(fv) : F.splice(i, 1); persist(); drawPick(); return; }
   const g = cur.find(x => x.fichier === e.target.closest('[data-f]')?.dataset.f); if (!g) return;
   $('#pickModal').hidden = true;
-  if (pickFor && typeof pickFor === 'object') { chest(cfg).items[pickFor.chest] = {name: shownName(g), img: g.fichier, emoji: '🎁'}; renderChItems(); chSave(); return; }
+  if (pickFor && typeof pickFor === 'object') { chest(cfg).items[pickFor.chest] = {name: shownName(g), img: g.fichier, emoji: '🎁', price: g.special ? (chest(cfg).items[pickFor.chest]?.price || 0) : +g.pieces || 0}; renderChItems(); chSave(); return; }
   if (pickFor === 'test' && g.special) return snack('Un cadeau spécial ne s\'envoie pas sur TikTok : mets-le dans un ballon');
   if (pickFor === 'test') { if (sendTest(g.pieces, g.nomEn || g.nom)) snack(`${shownName(g)} envoyé : ${g.pieces.toLocaleString('fr-FR')} pièce${g.pieces > 1 ? 's' : ''}`); return; }
   const b = cfg.balloons[pickFor];
@@ -1151,7 +1171,8 @@ $('#rotB').onclick = async () => {
 
 function paintState() {
   const cc = chest(cfg), cs = st.chest || {};
-  const cg = Math.max(1, +cc.goal || 1), cf = Math.floor(+cs.fill || 0);
+  chModeUI();
+  const cg = chGoal(cc, cs), cf = Math.floor(+cs.fill || 0);
   $('#chBar').style.width = (cc.mode || 'coins') === 'coins' ? Math.min(100, cf / cg * 100) + '%' : '0';
   $('#chInfo').textContent = !cc.running ? 'Coffre arrêté : clique « Lancer / nouvelle manche ».' : cs.open ? `Coffre ouvert !${cs.winner ? ' Gagnant : @' + cs.winner.user : ''}` : ((cc.mode || 'coins') === 'coins' ? `🪙 ${cf.toLocaleString('fr-FR')} / ${cg.toLocaleString('fr-FR')} pièces · ${Math.min(100, Math.floor(cf / cg * 100))} %` : cc.mode === 'quiz' ? '❓ En attente de la bonne réponse dans le chat' : '⏳ Minuteur en cours') + ` · ${cs.opens || 0} ouverture${(cs.opens || 0) > 1 ? 's' : ''}`;
   const c = st.conn || {};
