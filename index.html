@@ -107,6 +107,10 @@ header .me{margin-left:auto;font-weight:800}
   code.lnk{display:block;background:var(--bg);border:2px dashed var(--line);border-radius:10px;padding:10px;overflow-wrap:anywhere;font-size:13px;filter:blur(5px);transition:filter .2s}
   code.lnk.show{filter:none}
   ol{padding-left:20px}ol li{margin:4px 0}
+  .chgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+  .chgrid button{height:auto;padding:8px 4px 6px;background:#1d1020;color:#fff;border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}
+  .chgrid button[aria-pressed=true]{border-color:var(--hot);box-shadow:0 0 0 2px var(--hot)}
+  .chgrid svg{width:86px;height:78px}
   .chstyles button{background:transparent;color:var(--ink);border:2px solid var(--line);display:flex;align-items:center;gap:8px}
   .chstyles button[aria-pressed=true]{border-color:var(--hot);background:light-dark(#ffe3ec,#3a1526)}
   .chstyles i{width:22px;height:22px;border-radius:6px;display:inline-block}
@@ -149,6 +153,8 @@ header .me{margin-left:auto;font-weight:800}
       <label class="f" for="tUser">Pseudo du spectateur</label><input id="tUser" value="spectateur_test">
       <label class="f">Envoyer un cadeau de…</label>
       <div class="chips" id="tChips"></div>
+      <label class="f" for="tChat">Message dans le chat (pour tester le coffre en mode Question)</label>
+      <div class="row"><input id="tChat" placeholder="Ex. : gta 5"><button id="tChatB" style="flex:0 0 auto">Envoyer</button></div>
       <button id="tPick" style="margin-top:10px;width:100%">🎁 Choisir un vrai cadeau TikTok</button>
       <div class="row" style="margin-top:10px"><input id="tCoins" type="number" min="1" placeholder="Autre nombre de pièces"><button id="tSend">Envoyer</button></div>
     </section>
@@ -174,25 +180,45 @@ header .me{margin-left:auto;font-weight:800}
     </section>
 
     <section class="pane" data-pane="coffre" hidden>
-      <h3>Coffre surprise</h3>
-      <p class="hint">Un système à part des ballons, avec son propre overlay. Les pièces de tous les cadeaux remplissent la jauge du coffre : à 100 %, il s'ouvre et révèle sa surprise à tout le live. C'est un objectif commun : personne ne « gagne » le coffre.</p>
-      <div class="pv" id="chPv" style="margin-bottom:12px"></div>
-      <div class="row"><button id="chGo">▶ Lancer un nouveau coffre</button><button class="ghost" id="chStop">■ Arrêter</button><button class="ghost" id="chNow">Ouvrir maintenant</button><button class="ghost" id="chClose">Refermer</button></div>
-      <p class="hint" id="chInfo"></p>
-      <label class="f">Style du coffre</label>
-      <div class="chips chstyles" id="chStyles"></div>
-      <label class="f" for="chTitle">Titre affiché</label><input id="chTitle" data-ch="title">
-      <label class="f">Surprises dans le coffre</label>
-      <p class="hint">S'il y en a plusieurs, elles passent dans l'ordre, un coffre après l'autre. Elles restent cachées jusqu'à l'ouverture.</p>
+      <h3>Coffre</h3>
+      <p class="hint">Un système à part des ballons, avec son propre overlay.</p>
+      <div class="pv" id="chPv"></div>
+      <div class="bar" style="margin-top:12px;height:14px"><i id="chBar" style="width:0"></i></div>
+      <p class="hint" id="chInfo" style="margin-top:6px"></p>
+      <div class="row"><button id="chGo">▶ Lancer / nouvelle manche</button><button class="ghost" id="chStop">■ Arrêter</button><button class="ghost" id="chNow">🎬 Simuler l'ouverture</button><button class="ghost" id="chClose">Refermer</button></div>
+      <label class="f">Style</label>
+      <div class="chgrid" id="chStyles"></div>
+      <label class="f" for="chTitle">Nom affiché</label><input id="chTitle" data-ch="title">
+      <label class="f" for="chMode">🔑 Comment ouvrir le coffre ?</label>
+      <select id="chMode" data-ch="mode"><option value="coins">🎯 Objectif de pièces : les cadeaux remplissent le coffre</option><option value="quiz">❓ Question : la première bonne réponse dans le chat l'ouvre</option><option value="timer">⏳ Minuteur seul : il s'ouvre à la fin du temps</option></select>
+      <div data-for="coins">
+        <label class="f" for="chContent">Contenu du coffre</label>
+        <select id="chContent" data-ch="content"><option value="surprise">🎁 Surprise : révélée à tout le live, sans gagnant</option><option value="visible">👀 Cadeau visible : le cadeau qui remplit le coffre le remporte</option></select>
+        <label class="f" for="chGoal">🎯 Objectif en pièces</label><input id="chGoal" data-ch="goal" type="number" min="1" step="1">
+        <label class="f" for="chShake">📳 Trembler à partir de (pièces)</label><input id="chShake" data-ch="shakeFrom" type="number" min="0" step="1">
+        <label class="f" for="chSet">📊 Progression (mettre le total à)</label>
+        <div class="row"><input id="chSet" type="number" min="0" step="1" placeholder="nombre de pièces, puis Entrée"><button class="ghost" id="chZero" style="flex:0 0 auto">🔄 Remise à 0</button></div>
+        <p class="hint">Fixe les pièces déjà dans le coffre. S'applique en direct.</p>
+      </div>
+      <div data-for="quiz" hidden>
+        <label class="f" for="chQ">❓ Question affichée</label><input id="chQ" data-ch="question" placeholder="Ex. : quel est mon jeu préféré ?">
+        <label class="f" for="chA">✅ Bonne(s) réponse(s), séparées par des virgules</label><input id="chA" data-ch="answers" placeholder="Ex. : gta, gta 5, gta v">
+        <p class="hint">Gratuit pour les spectateurs : le premier qui écrit la bonne réponse dans le chat ouvre le coffre et gagne la surprise. Majuscules et accents ne comptent pas.</p>
+      </div>
+      <label class="f" id="chItemsL">Surprises dans le coffre</label>
+      <p class="hint">S'il y en a plusieurs, elles passent dans l'ordre, une par coffre.</p>
       <div class="bls" id="chItems"></div>
       <button class="ghost" id="chAdd" style="margin-top:8px">+ Ajouter une surprise</button>
-      <label class="f" for="chGoal">Pièces nécessaires pour ouvrir le coffre</label><input id="chGoal" data-ch="goal" type="number" min="1" step="1">
-      <label class="f" for="chShake">Il commence à vibrer à partir de (% de la jauge)</label><input id="chShake" data-ch="shakePct" type="number" min="0" max="100" step="5">
-      <label class="ck"><input type="checkbox" id="chAuto" data-ch="auto"> Refermer tout seul et repartir pour un nouveau coffre</label>
+      <label class="f" for="chTimer">⏳ Minuteur (minutes, 0 = sans)</label><input id="chTimer" data-ch="timer" type="number" min="0" step="0.5">
+      <p class="hint">À la fin du temps, le coffre s'ouvre tout seul, sans gagnant. Il tremble pendant les 20 derniers % du temps si la jauge n'y est pas encore.</p>
+      <label class="f" for="chSnd">🔊 Son à l'ouverture du coffre</label>
+      <div class="row"><select id="chSnd" data-ch="soundType"><option value="tresor">✨ Trésor (grincement + pièces)</option><option value="fanfare">🎺 Fanfare</option><option value="magie">🪄 Magie</option><option value="pop">🎈 Pop</option><option value="none">🔇 Aucun</option></select><input id="chVol" data-ch="volume" type="range" min="0" max="100" step="5" aria-label="Volume"><button class="ghost" id="chTest" style="flex:0 0 auto">▶ Tester</button></div>
+      <label class="ck"><input type="checkbox" id="chAuto" data-ch="auto"> 🔄 Nouvelle manche automatique : refermer et repartir après l'ouverture</label>
       <label class="f" for="chPause">Temps d'affichage de la surprise avant de refermer (secondes)</label><input id="chPause" data-ch="pause" type="number" min="3" step="1">
-      <label class="ck"><input type="checkbox" id="chShowT" data-ch="showTitle"> Afficher le titre</label>
-      <label class="ck"><input type="checkbox" id="chShowTm" data-ch="showTimer"> Afficher la jauge du coffre</label>
-      <label class="ck"><input type="checkbox" id="chSound" data-ch="sound"> Son à l'ouverture</label>
+      <label class="f" for="chShow">⚡ Déclencheur</label>
+      <select id="chShow" data-ch="show"><option value="always">👁 Toujours affiché</option><option value="gift">🎁 Apparaît au premier cadeau de la manche</option><option value="hidden">🙈 Caché</option></select>
+      <label class="ck"><input type="checkbox" id="chShowT" data-ch="showTitle"> Afficher le nom du coffre</label>
+      <label class="ck"><input type="checkbox" id="chShowTm" data-ch="showTimer"> Afficher la jauge et le minuteur</label>
       <h3 style="margin-top:18px">Lien du coffre pour Live Studio</h3>
       <div class="warn">🔒 Lien privé, différent de celui des ballons. Ne le montre pas en live.</div>
       <code class="lnk" id="chLink" style="margin-top:10px"></code>
@@ -329,7 +355,16 @@ body.ov header,body.ov .snack{display:none}
 .cst .tm .gb{width:760px;height:46px;margin:0 auto;background:#000b;border:6px solid #fff;border-radius:99px;overflow:hidden}
 .cst .tm .gb i{display:block;height:100%;width:0;background:#ffc531;transition:width .6s ease-out}
 .cst .tm span{display:inline-block;margin-top:10px;font:800 44px/1 Nunito,sans-serif;text-shadow:0 3px 8px #000;font-variant-numeric:tabular-nums}
-.cst.h-title .ct,.cst.h-timer .tm,.cst.open .tm{display:none}
+.cst.h-title .ct,.cst.h-timer .tm,.cst.open .tm,.cst.h-all .cw,.cst.h-all .tm,.cst.h-all .qq,.cst.h-all .vz{display:none}
+.cst .qq{position:absolute;left:260px;right:260px;top:170px;text-align:center;font:800 54px/1.15 Nunito,sans-serif;background:#000b;border:5px solid #fff;border-radius:34px;padding:14px 28px}
+.cst .qq:empty,.cst.open .qq{display:none}
+.cst .vz{position:absolute;left:50%;top:150px;width:220px;margin-left:-110px;text-align:center;animation:fl 3s ease-in-out infinite;z-index:2}
+.cst .vz img{width:200px;height:200px;object-fit:contain;filter:drop-shadow(0 8px 20px #000a)}.cst .vz .em{font-size:150px;line-height:200px}
+.cst .vz:empty,.cst.open .vz{display:none}
+.cst .tmr{display:block;margin-top:6px;font:800 40px Nunito,sans-serif;text-shadow:0 3px 8px #000}.cst .tmr:empty{display:none}
+.cst .wn{position:absolute;left:50%;top:850px;transform:translateX(-50%) scale(.3);opacity:0;transition:transform .5s cubic-bezier(.2,1.6,.4,1) .9s,opacity .3s .9s;background:#fff;color:#2b0f1d;border:8px solid #ffc531;border-radius:30px;padding:12px 40px;text-align:center;white-space:nowrap;z-index:5}
+.cst .wn small{display:block;font:800 30px Nunito,sans-serif;color:#b07a00;letter-spacing:.04em}.cst .wn b{display:block;font-size:58px;line-height:1.05}
+.cst .wn:empty{display:none}.cst.open .wn{transform:translateX(-50%) scale(1);opacity:1}
 .cst .cf{position:absolute;width:20px;height:30px;border-radius:4px;z-index:4;pointer-events:none}
 </style>
 <div id="ovRoot" hidden></div>
@@ -348,7 +383,7 @@ const FIREBASE_CONFIG = {
 // En ligne sur GitHub/GitLab Pages (ou avec ?online) ; sinon mode démo local
 const FIREBASE = /\.(github|gitlab)\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('online') ? FIREBASE_CONFIG : null;
 
-const VERSION = 'v10';
+const VERSION = 'v11';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
@@ -444,7 +479,7 @@ const hud = r => { r.hud ||= {}; for (const [k, , d] of HUD) r.hud[k] ??= d; ret
 const newState = () => ({round: 1, fill: 0, popped: {}, winners: [], ev: {n: 0}, conn: {s: 'off'}, lastSeen: 0});
 
 /* ---------- Connexion live (WebSocket Euler Stream) ---------- */
-function connectLive(u, key, onGift, onStatus) {
+function connectLive(u, key, onGift, onStatus, onChat) {
   let ws, stop = false, retry, seen = new Set();
   const later = s => { clearTimeout(retry); if (!stop) retry = setTimeout(go, s * 1000); };
   function handle(d) {
@@ -474,6 +509,7 @@ function connectLive(u, key, onGift, onStatus) {
       for (const x of m.messages || (Array.isArray(m) ? m : [m])) {
         const t = String(x.type || x.event || '');
         if (/gift/i.test(t)) { onStatus('live'); handle(x.data || x); }
+        else if (/chat|comment/i.test(t) && onChat) { const d = x.data || x, c = d.comment ?? d.content; if (c) onChat({user: d.user?.uniqueId || d.uniqueId || 'anonyme', nick: d.user?.nickname || d.nickname || d.user?.uniqueId || 'anonyme', comment: String(c)}); }
       }
     };
     ws.onclose = () => { onStatus(opened ? 'coupé' : 'attente'); later(opened ? 5 : 30); };
@@ -505,26 +541,44 @@ function Engine(id, withLive) {
   const freshOther = s => s?.leader && s.leader.id !== me && Date.now() - s.leader.at < STALE;
   const left = () => cfg.balloons.filter(b => !st.popped[b.id]);
   const cost = b => Math.max(1, Math.round(Math.max(0, +(cfg.rules.mult ?? 4) || 0) * Math.max(0, +b.price || 0)));
-  function chestOpen() {
-    const c = chest(cfg), cs = st.chest ||= {fill: 0, k: 0, n: 0, open: false}, goal = Math.max(1, +c.goal || 1);
-    cs.fill = Math.max(0, (+cs.fill || 0) - goal); cs.open = true; cs.item = (cs.k || 0) % Math.max(1, c.items.length); cs.k = (cs.k || 0) + 1; cs.n = (cs.n || 0) + 1; cs.opens = (cs.opens || 0) + 1; cs.openAt = Date.now();
+  const csOf = () => st.chest ||= {fill: 0, k: 0, n: 0, open: false, startAt: Date.now()};
+  function chestOpen(winner = null) {
+    const c = chest(cfg), cs = csOf(), goal = Math.max(1, +c.goal || 1);
+    if ((c.mode || 'coins') === 'coins' && cs.fill >= goal) cs.fill -= goal;
+    cs.open = true; cs.winner = winner; cs.item = (cs.k || 0) % Math.max(1, c.items.length); cs.k = (cs.k || 0) + 1; cs.n = (cs.n || 0) + 1; cs.opens = (cs.opens || 0) + 1; cs.openAt = Date.now();
+    if (winner) st.winners = [{user: winner.user, nick: winner.nick, gift: '🧰 ' + (c.items[cs.item]?.name || 'Coffre'), emoji: c.items[cs.item]?.emoji || '', img: c.items[cs.item]?.img || '', coins: winner.coins || 0, round: 'coffre', at: Date.now()}, ...(st.winners || [])].slice(0, 300);
     save();
     if (c.auto) { const n = cs.n; setTimeout(() => { if (st.chest?.n === n && st.chest.open) chestClose(); }, Math.max(3, +c.pause || 20) * 1000); }
   }
   function chestClose() {
-    const cs = st.chest; if (!cs) return; cs.open = false; save();
-    if (chest(cfg).running && cs.fill >= Math.max(1, +chest(cfg).goal || 1)) setTimeout(chestOpen, 1500);
+    const cs = st.chest; if (!cs) return;
+    cs.open = false; cs.winner = null; cs.startAt = Date.now(); cs.touched = false; cs.n = (cs.n || 0) + 1; save();
+    const c = chest(cfg);
+    if (c.running && (c.mode || 'coins') === 'coins' && cs.fill >= Math.max(1, +c.goal || 1)) setTimeout(() => chestOpen(null), 1500);
   }
-  function chestGift(coins) {
-    const c = chest(cfg); if (!c.running) return;
-    const cs = st.chest ||= {fill: 0, k: 0, n: 0, open: false};
+  function chestGift(coins, g) {
+    const c = chest(cfg); if (!c.running || (c.mode || 'coins') !== 'coins') return;
+    const cs = csOf(); cs.touched = true;
     cs.fill = (+cs.fill || 0) + coins;
-    if (!cs.open && cs.fill >= Math.max(1, +c.goal || 1)) chestOpen(); else save();
+    if (!cs.open && cs.fill >= Math.max(1, +c.goal || 1)) chestOpen(c.content === 'visible' ? {user: g.user, nick: g.nick, coins} : null); else save();
   }
+  function chat(m) {
+    if (!lead || !cfg || !st) return;
+    const c = chest(cfg); if (!c.running || c.mode !== 'quiz') return;
+    const cs = csOf(); if (cs.open) return;
+    const said = normA(m.comment), ok = String(c.answers || '').split(',').map(normA).filter(Boolean);
+    if (ok.some(a => said === a || (a.length >= 4 && (' ' + said + ' ').includes(' ' + a + ' ')))) chestOpen({user: m.user, nick: m.nick, answer: m.comment.slice(0, 40)});
+  }
+  setInterval(() => {
+    if (!lead || !cfg || !st) return;
+    const c = chest(cfg); if (!c.running) return;
+    const cs = csOf();
+    if (!cs.open && +c.timer > 0 && Date.now() - (cs.startAt || Date.now()) >= c.timer * 60000) chestOpen(null);
+  }, 1000);
   function gift(g) {
     if (!cfg || !st || !lead) return;
     const r = cfg.rules, given = Math.floor(+g.coins || 0);
-    if (given > 0) chestGift(given);
+    if (given > 0) chestGift(given, g);
     if (r.balloonsOn === false || given < (r.minCoins || 1)) return;
     let coins = given, t;
     const pops = [], now = Date.now();
@@ -552,7 +606,7 @@ function Engine(id, withLive) {
     const k = cfg.username + '|' + (cfg.eulerKey || '');
     if (k === liveKey) return;
     liveKey = k; stopLive?.();
-    stopLive = cfg.username ? connectLive(cfg.username, cfg.eulerKey, gift, status) : null;
+    stopLive = cfg.username ? connectLive(cfg.username, cfg.eulerKey, gift, status, chat) : null;
   }
   function beat() {
     if (!st) return;
@@ -580,8 +634,10 @@ function Engine(id, withLive) {
       if (x.type === 'gift') gift(x.payload);
       else if (x.type === 'reset') reset();
       else if (x.type === 'clearWinners' && st) { st.winners = []; save(); }
-      else if (x.type === 'chestReset' && st) { st.chest = {fill: 0, k: 0, n: (st.chest?.n || 0) + 1, open: false}; save(); }
-      else if (x.type === 'chestOpen' && st && cfg) chestOpen();
+      else if (x.type === 'chestReset' && st) { st.chest = {fill: 0, k: st.chest?.k || 0, n: (st.chest?.n || 0) + 1, opens: st.chest?.opens || 0, open: false, startAt: Date.now()}; save(); }
+      else if (x.type === 'chestSet' && st) { const cs = csOf(); cs.fill = Math.max(0, Math.floor(+x.payload.fill || 0)); cs.touched = true; save(); if (cfg && chest(cfg).running && !cs.open && (chest(cfg).mode || 'coins') === 'coins' && cs.fill >= Math.max(1, +chest(cfg).goal || 1)) chestOpen(null); }
+      else if (x.type === 'chat') chat(x.payload);
+      else if (x.type === 'chestOpen' && st && cfg) chestOpen(null);
       else if (x.type === 'chestClose' && st) chestClose();
     }
   });
@@ -662,30 +718,67 @@ function Stage(host) {
 }
 
 /* ---------- Coffre surprise ---------- */
+function chestSound(type, vol = 80) {
+  if (type === 'none') return;
+  if (type === 'pop') return popSound();
+  try {
+    actx ||= new AudioContext();
+    const t0 = actx.currentTime, out = actx.createGain(); out.gain.value = Math.max(0, Math.min(1, vol / 100)) * .8; out.connect(actx.destination);
+    const tone = (f, t, d, wave = 'sine', g = .5, f2) => { const o = actx.createOscillator(), e = actx.createGain(); o.type = wave; o.frequency.setValueAtTime(f, t0 + t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + t + d); e.gain.setValueAtTime(0, t0 + t); e.gain.linearRampToValueAtTime(g, t0 + t + .02); e.gain.exponentialRampToValueAtTime(.001, t0 + t + d); o.connect(e).connect(out); o.start(t0 + t); o.stop(t0 + t + d + .05); };
+    if (type === 'tresor') { tone(90, 0, .55, 'sawtooth', .18, 150); tone(70, .1, .5, 'sawtooth', .12, 120); [0, .08, .16, .22, .3, .36, .45].forEach((t, i) => tone(1800 + (i % 3) * 420, .55 + t, .25, 'triangle', .35)); }
+    if (type === 'fanfare') [523, 659, 784, 1047].forEach((f, i) => { tone(f, i * .14, i === 3 ? .7 : .2, 'square', .18); tone(f / 2, i * .14, i === 3 ? .7 : .2, 'triangle', .2); });
+    if (type === 'magie') { tone(400, 0, 1.1, 'sine', .35, 1600); [0, .12, .24, .36, .5, .62].forEach((t, i) => tone(2000 + i * 260, .3 + t, .3, 'sine', .2)); }
+  } catch {}
+}
+const normA = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// [nom, corps, couvercle, bandes, bordures, serrure, lueur, contour, déco]
 const CH_STYLES = {
-  pirate: ['Pirate', '#8b5a2b', '#a96d34', '#3a3a3a', '#d4a017', '#ffcc33'],
-  or: ['Or', '#c9940f', '#f0c040', '#8a6100', '#fff1a8', '#ffffff'],
-  cristal: ['Cristal', '#4fb3e0', '#9fe0ff', '#ffffff', '#e0f7ff', '#ffffff'],
-  noel: ['Noël', '#c8102e', '#e23b4e', '#f5f5f5', '#1f8f3a', '#ffd700'],
-  neon: ['Néon', '#1b1030', '#2a1650', '#ff2e9a', '#22e5ff', '#22e5ff'],
-  argent: ['Argent', '#7f8893', '#b7c0ca', '#454c55', '#e6ebf0', '#ffd700'],
-  bonbon: ['Bonbon', '#ff6fb5', '#ffa3d1', '#ffffff', '#7be0ff', '#fff36b']
+  bois: ['Bois et or', '#8b5a2b', '#a96d34', '#c9940f', '#f0c040', '#ffd54a', '', '#3b2412', ''],
+  pirate: ['Pirate', '#4a2e1a', '#5c3a20', '#2b2b2b', '#c9940f', '#ffcc33', '', '#1a1008', 'rivets'],
+  or: ['Or massif', '#c9940f', '#f0c040', '#a87800', '#fff1a8', '#ffffff', '#ffd54a', '#7a5600', ''],
+  neon: ['Néon', '#160c2a', '#24124a', '#ff2e9a', '#22e5ff', '#22e5ff', '#ff2e9a', '#22e5ff', ''],
+  glace: ['Glace', '#2a7fc4', '#79c8f2', '#d9f3ff', '#ffffff', '#ffffff', '#9fe0ff', '#0d3f6e', 'flocons'],
+  cyber: ['Cyber', '#0f1a12', '#183322', '#39ff7a', '#1d6b39', '#39ff7a', '#39ff7a', '#39ff7a', 'circuits'],
+  bonbon: ['Bonbon', '#ff8fc4', '#ffc1df', '#ffffff', '#ff5aa8', '#fff36b', '#ffb3d9', '#c2387a', 'coeurs'],
+  manga: ['Manga', '#f4f4f4', '#ffffff', '#cfcfcf', '#111111', '#ffd400', '', '#111111', 'manga'],
+  royal: ['Royal', '#b8860b', '#e6b422', '#7a1020', '#ffe680', '#ffffff', '#ffd54a', '#5c3d00', 'gemmes'],
+  maudit: ['Maudit', '#1b2440', '#26345e', '#3fa9ff', '#6d7a99', '#3fa9ff', '#3fa9ff', '#0a1020', 'pics'],
+  abysses: ['Abysses', '#1c0b2b', '#2c1245', '#b34dff', '#5a2a80', '#d68cff', '#b34dff', '#0c0414', 'pics'],
+  horreur: ['Horreur', '#3a0a0a', '#560f0f', '#1a1a1a', '#8b0000', '#ff3030', '#ff2020', '#0d0000', 'cranes'],
+  noel: ['Noël', '#c8102e', '#e23b4e', '#f5f5f5', '#1f8f3a', '#ffd700', '', '#5a0010', 'flocons'],
+  argent: ['Argent', '#7f8893', '#b7c0ca', '#454c55', '#e6ebf0', '#ffd700', '', '#2b3036', 'rivets']
 };
-const chDefaults = () => ({style: 'pirate', title: 'Coffre surprise', items: [{name: 'GaluKan Bolt', img: 'speciaux/galukan-bolt.webp', emoji: '🎁'}], goal: 1000, shakePct: 75, auto: true, pause: 20, running: false, showTitle: true, showTimer: true, sound: true});
-const chest = c => { c.chest ||= chDefaults(); const d = chDefaults(); for (const k in d) c.chest[k] ??= d[k]; return c.chest; };
+const CH_ALIAS = {cristal: 'glace'};
 function chestSVG(st) {
-  const [, body, lid, band, trim, lock] = CH_STYLES[st] || CH_STYLES.pirate, glow = st === 'neon' ? ' style="filter:drop-shadow(0 0 10px #ff2e9a)"' : '';
-  return `<svg viewBox="0 0 400 360" aria-hidden="true"${glow}><defs><clipPath id="lc-${st}"><path d="M40 150V112Q200 24 360 112V150Z"/></clipPath></defs>
-  <rect x="40" y="150" width="320" height="180" rx="16" fill="${body}"/><rect x="40" y="150" width="320" height="180" rx="16" fill="#000" opacity=".12"/>
+  st = CH_ALIAS[st] || st;
+  const [, body, lid, band, trim, lock, glow, line, deco] = CH_STYLES[st] || CH_STYLES.pirate, u = 'c' + st;
+  const f = glow ? ` style="filter:drop-shadow(0 0 14px ${glow}) drop-shadow(0 0 4px ${glow})"` : '';
+  const sw = st === 'manga' ? 6 : 3;
+  const riv = (x, y0, y1) => { let r = ''; for (let y = y0; y <= y1; y += 34) r += `<circle cx="${x}" cy="${y}" r="4.5" fill="${trim}"/>`; return r; };
+  let d = '';
+  if (deco === 'rivets') d = riv(109, 172, 306) + riv(291, 172, 306);
+  if (deco === 'gemmes') d = `<circle cx="70" cy="240" r="11" fill="#e0115f"/><circle cx="330" cy="240" r="11" fill="#e0115f"/><circle cx="200" cy="290" r="13" fill="#1e7bff"/><circle cx="200" cy="290" r="5" fill="#fff" opacity=".6"/>`;
+  if (deco === 'flocons') d = `<text x="62" y="270" font-size="40" fill="#fff" opacity=".85">❄</text><text x="306" y="300" font-size="34" fill="#fff" opacity=".85">❄</text>`;
+  if (deco === 'coeurs') d = `<text x="58" y="270" font-size="38">💗</text><text x="304" y="300" font-size="32">💗</text>`;
+  if (deco === 'circuits') d = `<path d="M50 200h30v40h20M350 210h-28v50h-20M60 300h40v-20" stroke="${band}" stroke-width="3" fill="none" opacity=".8"/>`;
+  if (deco === 'pics') d = `<path d="M40 160l-22 -10 22 30zM360 160l22 -10 -22 30zM40 300l-24 6 24 14zM360 300l24 6 -24 14z" fill="${band}"/>`;
+  if (deco === 'cranes') d = `<text x="-18" y="320" font-size="58">💀</text><text x="356" y="320" font-size="58">💀</text><path d="M120 330q6 18 0 26M250 330q5 14 0 20" stroke="#a00" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+  if (deco === 'manga') d = `<path d="M60 175l30 20M330 180l-25 18" stroke="#111" stroke-width="5"/>`;
+  return `<svg viewBox="0 0 400 360" aria-hidden="true"${f}><defs><clipPath id="lc-${u}"><path d="M40 150V112Q200 24 360 112V150Z"/></clipPath>
+  <linearGradient id="gb-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${body}"/><stop offset="1" stop-color="${body}" stop-opacity=".72"/></linearGradient>
+  <linearGradient id="gl-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="${lid}"/><stop offset="1" stop-color="${lid}"/></linearGradient></defs>
+  <rect x="40" y="150" width="320" height="180" rx="16" fill="${body}"/><rect x="40" y="150" width="320" height="180" rx="16" fill="url(#gb-${u})" stroke="${line}" stroke-width="${sw}"/>
   <rect x="92" y="150" width="34" height="180" fill="${band}"/><rect x="274" y="150" width="34" height="180" fill="${band}"/>
-  <rect x="40" y="316" width="320" height="16" rx="6" fill="${trim}"/>
-  <g class="lid"><path d="M40 150V112Q200 24 360 112V150Z" fill="${lid}"/><g clip-path="url(#lc-${st})"><rect x="92" y="20" width="34" height="140" fill="${band}"/><rect x="274" y="20" width="34" height="140" fill="${band}"/></g>
-  <path d="M40 150V112Q200 24 360 112V150Z" fill="none" stroke="${trim}" stroke-width="10"/><ellipse cx="150" cy="80" rx="60" ry="12" fill="#fff" opacity=".22" transform="rotate(-12 150 80)"/>
-  <rect x="172" y="122" width="56" height="64" rx="12" fill="${lock}" stroke="#0004" stroke-width="3"/><circle cx="200" cy="148" r="8" fill="#2b1a10"/><rect x="196" y="150" width="8" height="18" rx="3" fill="#2b1a10"/></g>
+  <rect x="40" y="316" width="320" height="16" rx="6" fill="${trim}"/>${d}
+  <g class="lid"><path d="M40 150V112Q200 24 360 112V150Z" fill="url(#gl-${u})" stroke="${line}" stroke-width="${sw}"/><g clip-path="url(#lc-${u})"><rect x="92" y="20" width="34" height="140" fill="${band}"/><rect x="274" y="20" width="34" height="140" fill="${band}"/></g>
+  <path d="M40 150V112Q200 24 360 112V150Z" fill="none" stroke="${trim}" stroke-width="9"/>
+  <rect x="172" y="122" width="56" height="64" rx="12" fill="${lock}" stroke="${line}" stroke-width="3"/><circle cx="200" cy="148" r="8" fill="#2b1a10"/><rect x="196" y="150" width="8" height="18" rx="3" fill="#2b1a10"/></g>
   <rect x="40" y="146" width="320" height="12" rx="4" fill="${trim}"/></svg>`;
 }
+const chDefaults = () => ({style: 'bois', title: 'Coffre au trésor', mode: 'coins', content: 'surprise', items: [{name: 'GaluKan Bolt', img: 'speciaux/galukan-bolt.webp', emoji: '🎁'}], goal: 1000, shakeFrom: 750, question: '', answers: '', timer: 0, soundType: 'tresor', volume: 80, auto: false, pause: 20, show: 'always', running: false, showTitle: true, showTimer: true});
+const chest = c => { c.chest ||= chDefaults(); const d = chDefaults(); for (const k in d) c.chest[k] ??= d[k]; return c.chest; };
 function ChestStage(host) {
-  host.innerHTML = '<div class="cst"><div class="ct"></div><div class="ray"></div><div class="cw"><div class="cb"></div><div class="pz"></div></div><div class="tm"><div class="gb"><i></i></div><span></span></div></div>';
+  host.innerHTML = '<div class="cst"><div class="ct"></div><div class="ray"></div><div class="cw"><div class="cb"></div><div class="pz"></div></div><div class="tm"><div class="gb"><i></i></div><span></span><b class="tmr"></b></div><div class="qq"></div><div class="vz"></div><div class="wn"></div></div>';
   const el = host.firstChild, q = x => el.querySelector(x);
   let cfg = null, st = null, last = '', svgStyle = '';
   new ResizeObserver(() => { const s = Math.min(host.clientWidth / 1920, host.clientHeight / 1080); el.style.transform = `translate(${(host.clientWidth - 1920 * s) / 2}px,${(host.clientHeight - 1080 * s) / 2}px) scale(${s})`; }).observe(host);
@@ -699,27 +792,41 @@ function ChestStage(host) {
   }
   function tick() {
     if (!cfg) return;
-    const c = chest(cfg), cs = st?.chest || {}, goal = Math.max(1, +c.goal || 1), fill = Math.floor(+cs.fill || 0);
-    const ph = !c.running ? 'idle' : cs.open ? 'open' : 'closed';
-    if (c.style !== svgStyle) { svgStyle = c.style; q('.cb').innerHTML = chestSVG(c.style); }
-    el.classList.toggle('h-title', !c.showTitle); el.classList.toggle('h-timer', !c.showTimer || ph === 'idle');
+    const c = chest(cfg), cs = st?.chest || {}, goal = Math.max(1, +c.goal || 1), fill = Math.floor(+cs.fill || 0), mode = c.mode || 'coins';
+    const ph = !c.running ? 'idle' : cs.open ? 'open' : 'closed', now = Date.now();
+    const sk = CH_ALIAS[c.style] || c.style;
+    if (sk !== svgStyle) { svgStyle = sk; q('.cb').innerHTML = chestSVG(sk); }
+    const hideAll = c.show === 'hidden' || (c.show === 'gift' && ph === 'closed' && !fill && !cs.touched);
+    el.classList.toggle('h-all', hideAll);
+    el.classList.toggle('h-title', !c.showTitle || hideAll); el.classList.toggle('h-timer', !c.showTimer || ph === 'idle');
     q('.ct').textContent = c.title || '';
     el.style.background = host.id === 'ovRoot' ? (cfg.rules?.bg || 'transparent') : 'transparent';
-    const ratio = Math.min(1, fill / goal), sp = Math.min(100, Math.max(0, +(c.shakePct ?? 75))) / 100;
+    const tmr = +c.timer > 0 && cs.startAt ? Math.max(0, cs.startAt + c.timer * 60000 - now) : null;
+    const ratio = mode === 'coins' ? Math.min(1, fill / goal) : tmr != null ? 1 - tmr / (c.timer * 60000) : 0;
+    q('.tm .gb').style.display = mode === 'coins' ? '' : 'none';
     q('.tm .gb i').style.width = ratio * 100 + '%';
-    q('.tm span').textContent = `${fill.toLocaleString('fr-FR')} / ${goal.toLocaleString('fr-FR')} pièces`;
-    const shaking = ph === 'closed' && sp < 1 && ratio >= sp;
+    q('.tm span').textContent = mode === 'coins' ? `${fill.toLocaleString('fr-FR')} / ${goal.toLocaleString('fr-FR')} pièces` : '';
+    q('.tmr').textContent = tmr != null && ph === 'closed' ? `⏳ ${Math.floor(tmr / 60000)}:${String(Math.floor(tmr / 1000) % 60).padStart(2, '0')}` : '';
+    q('.qq').textContent = mode === 'quiz' && ph === 'closed' ? (c.question || 'Trouve la bonne réponse dans le chat !') : '';
+    const items = c.items?.length ? c.items : [{name: 'Surprise', emoji: '🎁'}], cur = items[(cs.k || 0) % items.length];
+    const vz = mode === 'coins' && c.content === 'visible' && ph === 'closed' ? (cur.img ? `<img src="${esc(gimg(cur.img))}" alt="">` : `<div class="em">${esc(cur.emoji || '🎁')}</div>`) : '';
+    if (q('.vz').dataset.k !== vz) { q('.vz').dataset.k = vz; q('.vz').innerHTML = vz; }
+    let shaking = false;
+    if (ph === 'closed') {
+      if (mode === 'coins' && +c.shakeFrom > 0 && fill >= +c.shakeFrom) { shaking = true; el.style.setProperty('--a', (1 + Math.min(1, (fill - c.shakeFrom) / Math.max(1, goal - c.shakeFrom)) * 4).toFixed(2)); }
+      else if (tmr != null && ratio >= .8) { shaking = true; el.style.setProperty('--a', (1 + (ratio - .8) / .2 * 4).toFixed(2)); }
+    }
     el.classList.toggle('shake', shaking);
-    if (shaking) el.style.setProperty('--a', (1 + (ratio - sp) / (1 - sp || 1) * 4).toFixed(2));
     const key = ph + ':' + (cs.n || 0);
     if (key === last) return;
     const was = last; last = key;
     if (ph === 'open') {
-      const items = c.items?.length ? c.items : [{name: 'Surprise', emoji: '🎁'}], it = items[(cs.item || 0) % items.length];
+      const it = items[(cs.item || 0) % items.length], w = cs.winner;
       q('.pz').innerHTML = (it.img ? `<img src="${esc(gimg(it.img))}" alt="">` : `<div class="em">${esc(it.emoji || '🎁')}</div>`) + `<b>${esc(it.name || 'Surprise')}</b>`;
+      q('.wn').innerHTML = w ? `<small>🏆 GAGNANT !</small><b>${esc(w.nick || w.user)}</b><small>${w.answer ? 'a trouvé : ' + esc(w.answer) : 'remporte ' + esc(it.name || 'le coffre')}</small>` : '';
       el.classList.add('open');
-      if (was && !was.startsWith('open')) { burst(); if (c.sound) popSound(); }
-    } else { el.classList.remove('open'); setTimeout(() => { if (!el.classList.contains('open')) q('.pz').innerHTML = ''; }, 400); }
+      if (was && !was.startsWith('open')) { burst(); chestSound(c.soundType || 'tresor', c.volume ?? 80); }
+    } else { el.classList.remove('open'); setTimeout(() => { if (!el.classList.contains('open')) { q('.pz').innerHTML = ''; q('.wn').innerHTML = ''; } }, 400); }
   }
   setInterval(tick, 200);
   return {update(c, s) { if (c) cfg = c; if (s) st = s; tick(); }};
@@ -842,7 +949,9 @@ let chStage;
 function fillChest() {
   const c = chest(cfg);
   if (!chStage) chStage = ChestStage($('#chPv'));
-  $('#chStyles').innerHTML = Object.entries(CH_STYLES).map(([k, v]) => `<button data-st="${k}" aria-pressed="${c.style === k}"><i style="background:linear-gradient(${v[2]} 50%,${v[1]} 50%);border:2px solid ${v[4]}"></i>${v[0]}</button>`).join('');
+  const cur = CH_ALIAS[c.style] || c.style;
+  $('#chStyles').innerHTML = Object.entries(CH_STYLES).map(([k, v]) => `<button data-st="${k}" aria-pressed="${cur === k}">${chestSVG(k)}${v[0]}</button>`).join('');
+  chModeUI();
   document.querySelectorAll('[data-ch]').forEach(e => { const v = c[e.dataset.ch]; e.type === 'checkbox' ? e.checked = !!v : e.value = v ?? ''; });
   $('#chLink').textContent = location.origin + location.pathname + '?coffre&r=' + VERSION + '#v=' + sess.id;
   renderChItems(); chStage.update(cfg, st);
@@ -851,10 +960,17 @@ function renderChItems() {
   const c = chest(cfg);
   $('#chItems').innerHTML = c.items.map((it, i) => `<div class="ch-row"><button class="vis" data-cpick="${i}" aria-label="Choisir la surprise ${i + 1}">${vis(it)}</button><input data-ci="${i}" value="${esc(it.name)}" aria-label="Nom de la surprise ${i + 1}"><button class="x" data-cdel="${i}" aria-label="Supprimer la surprise ${i + 1}">✕</button></div>`).join('');
 }
-function chSave() { persist(); chStage?.update(cfg); }
+function chSave() { persist(); chStage?.update(cfg); chModeUI(); }
+function chModeUI() {
+  const c = chest(cfg), m = c.mode || 'coins';
+  document.querySelectorAll('[data-for]').forEach(e => e.hidden = e.dataset.for !== m);
+  $('#chItemsL').textContent = m === 'coins' && c.content === 'visible' ? 'Cadeaux dans le coffre (visibles)' : 'Surprises dans le coffre';
+}
 $('#chStyles').onclick = e => { const k = e.target.closest('[data-st]')?.dataset.st; if (!k) return; chest(cfg).style = k; document.querySelectorAll('#chStyles button').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === k)); chSave(); };
-document.querySelectorAll('[data-ch]').forEach(e => e.addEventListener(e.type === 'checkbox' ? 'change' : 'input', () => {
-  const c = chest(cfg), k = e.dataset.ch; c[k] = e.type === 'checkbox' ? e.checked : e.type === 'number' ? Math.max(0, +e.value || 0) : e.value; chSave();
+document.querySelectorAll('[data-ch]').forEach(e => e.addEventListener(e.type === 'checkbox' || e.tagName === 'SELECT' ? 'change' : 'input', () => {
+  const c = chest(cfg), k = e.dataset.ch; c[k] = e.type === 'checkbox' ? e.checked : e.type === 'number' || e.type === 'range' ? Math.max(0, +e.value || 0) : e.value;
+  if (k === 'goal' && !(+c.shakeFrom < c.goal)) { c.shakeFrom = Math.round(c.goal * .75); $('#chShake').value = c.shakeFrom; }
+  chSave();
 }));
 $('#chItems').oninput = e => { const i = e.target.dataset?.ci; if (i === undefined) return; chest(cfg).items[i].name = e.target.value; chSave(); };
 $('#chItems').onclick = e => {
@@ -869,6 +985,10 @@ $('#chGo').onclick = () => { chest(cfg).running = true; chSave(); chCmd('chestRe
 $('#chStop').onclick = () => { chest(cfg).running = false; chSave(); snack('Coffre arrêté'); };
 $('#chNow').onclick = () => { chest(cfg).running = true; chSave(); chCmd('chestOpen', 'Coffre ouvert'); };
 $('#chClose').onclick = () => chCmd('chestClose', 'Coffre refermé');
+$('#chSet').onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); if (!ovOnline()) return snack('Ouvre l\'overlay du coffre ou des ballons'); cmd('chestSet', {fill: +e.target.value || 0}); e.target.value = ''; snack('Progression mise à jour'); };
+$('#chZero').onclick = () => { if (!ovOnline()) return snack('Ouvre l\'overlay du coffre ou des ballons'); cmd('chestSet', {fill: 0}); snack('Coffre remis à 0'); };
+$('#chTest').onclick = () => { const c = chest(cfg); chestSound(c.soundType || 'tresor', c.volume ?? 80); };
+$('#tChatB').onclick = () => { const m = $('#tChat').value.trim(); if (!m) return; if (!ovOnline()) return snack('Ouvre ton overlay pour tester'); const u = normU($('#tUser').value) || 'spectateur_test'; cmd('chat', {user: u, nick: u, comment: m}); $('#tChat').value = ''; snack('Message envoyé dans le chat de test'); };
 $('#chCp').onclick = () => copy($('#chLink').textContent);
 $('#chSh').onclick = () => $('#chLink').classList.toggle('show');
 function fillForm() {
@@ -1031,7 +1151,9 @@ $('#rotB').onclick = async () => {
 
 function paintState() {
   const cc = chest(cfg), cs = st.chest || {};
-  $('#chInfo').textContent = !cc.running ? 'Coffre arrêté : clique « Lancer un nouveau coffre ».' : cs.open ? 'Coffre ouvert !' : `Coffre en cours : ${Math.floor(+cs.fill || 0).toLocaleString('fr-FR')} / ${(+cc.goal || 1).toLocaleString('fr-FR')} pièces · ${cs.opens || 0} ouverture${(cs.opens || 0) > 1 ? 's' : ''}. Teste-le avec l'onglet Tester.`;
+  const cg = Math.max(1, +cc.goal || 1), cf = Math.floor(+cs.fill || 0);
+  $('#chBar').style.width = (cc.mode || 'coins') === 'coins' ? Math.min(100, cf / cg * 100) + '%' : '0';
+  $('#chInfo').textContent = !cc.running ? 'Coffre arrêté : clique « Lancer / nouvelle manche ».' : cs.open ? `Coffre ouvert !${cs.winner ? ' Gagnant : @' + cs.winner.user : ''}` : ((cc.mode || 'coins') === 'coins' ? `🪙 ${cf.toLocaleString('fr-FR')} / ${cg.toLocaleString('fr-FR')} pièces · ${Math.min(100, Math.floor(cf / cg * 100))} %` : cc.mode === 'quiz' ? '❓ En attente de la bonne réponse dans le chat' : '⏳ Minuteur en cours') + ` · ${cs.opens || 0} ouverture${(cs.opens || 0) > 1 ? 's' : ''}`;
   const c = st.conn || {};
   const lv = $('#pvLive');
   lv.className = 'pill' + (c.s === 'live' ? ' ok' : c.s && c.s !== 'off' ? ' wait' : '');
