@@ -113,7 +113,7 @@ header .me{margin-left:auto;font-weight:800}
 
     <section class="pane" data-pane="ballons">
       <h3>Les ballons et leurs cadeaux</h3>
-      <p class="hint">Touche l'image d'un ballon pour choisir le cadeau TikTok qu'il contient (France, Nouveautés ou autres pays). Le poids fixe la rareté : plus il est haut, plus ce ballon a de chances d'éclater. </p>
+      <p class="hint">Touche l'image d'un ballon pour choisir le cadeau TikTok qu'il contient (Spéciaux, France, Nouveautés ou autres pays). Le poids fixe la rareté : plus il est haut, plus ce ballon a de chances d'éclater. </p>
       <label class="f" for="cTitle">Titre affiché</label><input id="cTitle" data-c="title">
       <div class="bl-row bl-head" style="margin-top:14px"><span>Couleur</span><span>Image</span><span>Cadeau</span><span>Poids</span><span>Chance</span><span></span></div>
       <div class="bls" id="bls"></div>
@@ -210,7 +210,7 @@ header .me{margin-left:auto;font-weight:800}
 <div class="modal" id="pickModal" hidden>
   <div class="card pick">
     <div class="row"><h2 id="pickTitle" style="flex:1 1 auto"></h2><button class="ghost" id="pickX" style="flex:none" aria-label="Fermer">✕</button></div>
-    <div class="tabs" id="pickTabs" role="tablist"><button data-l="FR" aria-selected="true">🇫🇷 France</button><button data-l="NEW" aria-selected="false">🆕 Nouveautés</button><button data-l="WORLD" aria-selected="false">🌍 Autres pays</button></div>
+    <div class="tabs" id="pickTabs" role="tablist"><button data-l="SP" aria-selected="false">⭐ Spéciaux</button><button data-l="FR" aria-selected="true">🇫🇷 France</button><button data-l="NEW" aria-selected="false">🆕 Nouveautés</button><button data-l="WORLD" aria-selected="false">🌍 Autres pays</button></div>
     <select id="pickRegion" hidden style="margin:8px 0" aria-label="Pays"></select>
     <input id="pickQ" placeholder="Rechercher : rose, lion, univers…" autocomplete="off" style="margin-top:8px">
     <div class="pgrid" id="pickGrid"></div>
@@ -295,6 +295,7 @@ async function copy(t) { try { await navigator.clipboard.writeText(t); snack('Co
 const CAT = 'https://galukan.github.io/galu-overlay/images/';
 const byName = {}, lists = {};
 function loadList(k) {
+  if (k === 'SP') return lists[k] ||= fetch('speciaux/speciaux.json').then(r => r.json()).then(a => { for (const g of a) byName[g.nom.toLowerCase()] ||= g; return a; }).catch(() => { delete lists[k]; return null; });
   const file = k === 'FR' ? 'france.json' : k === 'NEW' ? 'nouveautes.json' : k === 'IDX' ? 'regions/index.json' : 'regions/' + k + '.json';
   return lists[k] ||= fetch(CAT + file).then(r => r.json()).then(d => {
     if (k === 'IDX') return d;
@@ -305,7 +306,7 @@ function loadList(k) {
   }).catch(() => { delete lists[k]; return null; });
 }
 loadList('FR');
-const gimg = f => CAT + encodeURIComponent(f);
+const gimg = f => f.includes('/') ? f : CAT + encodeURIComponent(f); // « speciaux/… » = image de ce dépôt
 const vis = (b, cls) => b.img ? `<img src="${esc(gimg(b.img))}" alt="" class="${cls || ''}">` : esc(b.emoji || '🎁');
 
 /* ---------- Stockage : démo locale ou Firebase ---------- */
@@ -696,7 +697,7 @@ async function drawPick() {
   const q = $('#pickQ').value.trim().toLowerCase();
   const shown = cur.filter(x => !q || x.nom.toLowerCase().includes(q) || (x.nomEn || '').toLowerCase().includes(q)).slice(0, 200);
   g.innerHTML = !list ? '<p class="hint">Catalogue indisponible ici : il se charge sur galukan.github.io.</p>'
-    : shown.map(x => `<button data-f="${esc(x.fichier)}"><img loading="lazy" src="${esc(gimg(x.fichier))}" alt=""><span>${esc(x.nom)}</span><small>${(+x.pieces).toLocaleString('fr-FR')} pièce${x.pieces > 1 ? 's' : ''}</small></button>`).join('') || '<p class="hint">Aucun cadeau trouvé.</p>';
+    : shown.map(x => `<button data-f="${esc(x.fichier)}"><img loading="lazy" src="${esc(gimg(x.fichier))}" alt=""><span>${esc(x.nom)}</span><small>${x.special ? 'Cadeau spécial' : (+x.pieces).toLocaleString('fr-FR') + ' pièce' + (x.pieces > 1 ? 's' : '')}</small></button>`).join('') || '<p class="hint">Aucun cadeau trouvé.</p>';
 }
 async function fillRegions() {
   const sel = $('#pickRegion'); if (sel.options.length) return;
@@ -722,6 +723,7 @@ $('#pickX').onclick = () => $('#pickModal').hidden = true;
 $('#pickGrid').onclick = e => {
   const g = cur.find(x => x.fichier === e.target.closest('[data-f]')?.dataset.f); if (!g) return;
   $('#pickModal').hidden = true;
+  if (pickFor === 'test' && g.special) return snack('Un cadeau spécial ne s\'envoie pas sur TikTok : mets-le dans un ballon');
   if (pickFor === 'test') { if (sendTest(g.pieces, g.nomEn || g.nom)) snack(`${g.nom} envoyé : ${g.pieces} chance${g.pieces > 1 ? 's' : ''}`); return; }
   const b = cfg.balloons[pickFor]; b.img = g.fichier; b.name = g.nom; renderBalloons(); persist();
 };
