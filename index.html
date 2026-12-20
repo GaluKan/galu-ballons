@@ -213,7 +213,7 @@ header .me{margin-left:auto;font-weight:800}
         <p class="hint">Gratuit pour les spectateurs : le premier qui écrit la bonne réponse dans le chat ouvre le coffre et gagne la surprise. Majuscules et accents ne comptent pas.</p>
       </div>
       <label class="f" id="chItemsL">Surprises dans le coffre</label>
-      <p class="hint">Pour chaque cadeau : son prix, ton multiplicateur (× 4, × 6…) et l'objectif obtenu. S'il y en a plusieurs, ils passent dans l'ordre, un par coffre.</p>
+      <p class="hint">Le coffre contient toutes les surprises de la liste. Pour chacune : son prix et ton multiplicateur (× 4, × 6…). L'objectif du coffre est le total de toutes.</p>
       <div class="bls" id="chItems"></div>
       <button class="ghost" id="chAdd" style="margin-top:8px">+ Ajouter une surprise</button>
       <label class="f" for="chTimer">⏳ Minuteur (minutes, 0 = sans)</label><input id="chTimer" data-ch="timer" type="number" min="0" step="0.5">
@@ -355,9 +355,10 @@ body.ov header,body.ov .snack{display:none}
 .cst.open .ray{opacity:1;transform:scale(1)}
 .cst .pz{position:absolute;left:50%;top:150px;width:360px;margin-left:-180px;text-align:center;opacity:0;transform:translateY(160px) scale(.2);transition:transform .8s cubic-bezier(.2,1.5,.4,1) .25s,opacity .3s .25s;z-index:3}
 .cst.open .pz{opacity:1;transform:translateY(-200px) scale(1)}
-.cst .pz img{width:320px;height:320px;object-fit:contain;filter:drop-shadow(0 10px 30px #000a)}
-.cst .pz .em{font-size:240px;line-height:320px}
-.cst .pz b{display:block;margin-top:6px;font-size:64px;line-height:1.05;background:#fff;color:#2b0f1d;border-radius:30px;padding:6px 26px;border:6px solid #ff2e6e;white-space:nowrap;margin-left:-200px;margin-right:-200px}
+.cst .pz .pics{display:flex;justify-content:center;gap:10px;margin:0 -400px}
+.cst .pz img{width:calc(320px / max(1, var(--n,1) * .6));height:calc(320px / max(1, var(--n,1) * .6));max-width:320px;max-height:320px;object-fit:contain;filter:drop-shadow(0 10px 30px #000a)}
+.cst .pz .em{font-size:calc(240px / max(1, var(--n,1) * .6));line-height:calc(320px / max(1, var(--n,1) * .6))}
+.cst .pz b{display:block;width:max-content;max-width:1700px;margin:6px 0 0 50%;transform:translateX(-50%);font-size:60px;line-height:1.05;background:#fff;color:#2b0f1d;border-radius:30px;padding:6px 26px;border:6px solid #ff2e6e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cst .tm{position:absolute;left:0;right:0;top:860px;text-align:center}
 .cst .tm .gb{width:760px;height:46px;margin:0 auto;background:#000b;border:6px solid #fff;border-radius:99px;overflow:hidden}
 .cst .tm .gb i{display:block;height:100%;width:0;background:#ffc531;transition:width .6s ease-out}
@@ -365,8 +366,8 @@ body.ov header,body.ov .snack{display:none}
 .cst.h-title .ct,.cst.h-timer .tm,.cst.open .tm,.cst.h-all .cw,.cst.h-all .tm,.cst.h-all .qq,.cst.h-all .vz{display:none}
 .cst .qq{position:absolute;left:260px;right:260px;top:170px;text-align:center;font:800 54px/1.15 Nunito,sans-serif;background:#000b;border:5px solid #fff;border-radius:34px;padding:14px 28px}
 .cst .qq:empty,.cst.open .qq{display:none}
-.cst .vz{position:absolute;left:50%;top:150px;width:220px;margin-left:-110px;text-align:center;animation:fl 3s ease-in-out infinite;z-index:2}
-.cst .vz img{width:200px;height:200px;object-fit:contain;filter:drop-shadow(0 8px 20px #000a)}.cst .vz .em{font-size:150px;line-height:200px}
+.cst .vz{position:absolute;left:260px;right:260px;top:150px;display:flex;justify-content:center;gap:16px;animation:fl 3s ease-in-out infinite;z-index:2}
+.cst .vz img{width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 8px 20px #000a)}.cst .vz .em{font-size:130px;line-height:170px}
 .cst .vz:empty,.cst.open .vz{display:none}
 .cst .tmr{display:block;margin-top:6px;font:800 40px Nunito,sans-serif;text-shadow:0 3px 8px #000}.cst .tmr:empty{display:none}
 .cst .wn{position:absolute;left:50%;top:850px;transform:translateX(-50%) scale(.3);opacity:0;transition:transform .5s cubic-bezier(.2,1.6,.4,1) .9s,opacity .3s .9s;background:#fff;color:#2b0f1d;border:8px solid #ffc531;border-radius:30px;padding:12px 40px;text-align:center;white-space:nowrap;z-index:5}
@@ -390,7 +391,7 @@ const FIREBASE_CONFIG = {
 // En ligne sur GitHub/GitLab Pages (ou avec ?online) ; sinon mode démo local
 const FIREBASE = /\.(github|gitlab)\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('online') ? FIREBASE_CONFIG : null;
 
-const VERSION = 'v13';
+const VERSION = 'v14';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
@@ -552,8 +553,8 @@ function Engine(id, withLive) {
   function chestOpen(winner = null) {
     const c = chest(cfg), cs = csOf(), goal = chGoal(c, cs);
     if ((c.mode || 'coins') === 'coins' && cs.fill >= goal) cs.fill -= goal;
-    cs.open = true; cs.winner = winner; cs.item = (cs.k || 0) % Math.max(1, c.items.length); cs.k = (cs.k || 0) + 1; cs.n = (cs.n || 0) + 1; cs.opens = (cs.opens || 0) + 1; cs.openAt = Date.now();
-    if (winner) st.winners = [{user: winner.user, nick: winner.nick, gift: '🧰 ' + (c.items[cs.item]?.name || 'Coffre'), emoji: c.items[cs.item]?.emoji || '', img: c.items[cs.item]?.img || '', coins: winner.coins || 0, round: 'coffre', at: Date.now()}, ...(st.winners || [])].slice(0, 300);
+    cs.open = true; cs.winner = winner; cs.k = (cs.k || 0) + 1; cs.n = (cs.n || 0) + 1; cs.opens = (cs.opens || 0) + 1; cs.openAt = Date.now();
+    if (winner) st.winners = [{user: winner.user, nick: winner.nick, gift: '🧰 ' + (c.items.map(i => i.name).join(', ') || 'Coffre'), emoji: c.items[0]?.emoji || '', img: c.items[0]?.img || '', coins: winner.coins || 0, round: 'coffre', at: Date.now()}, ...(st.winners || [])].slice(0, 300);
     save();
     if (c.auto) { const n = cs.n; setTimeout(() => { if (st.chest?.n === n && st.chest.open) chestClose(); }, Math.max(3, +c.pause || 20) * 1000); }
   }
@@ -785,9 +786,10 @@ function chestSVG(st) {
 const chDefaults = () => ({style: 'bois', title: 'Coffre au trésor', mode: 'coins', content: 'surprise', items: [{name: 'GaluKan Bolt', img: 'speciaux/galukan-bolt.webp', emoji: '🎁'}], autoGoal: true, mult: 4, shakePct: 75, goal: 1000, shakeFrom: 750, question: '', answers: '', timer: 0, soundType: 'tresor', volume: 80, auto: false, pause: 20, show: 'always', running: false, showTitle: true, showTimer: true});
 const itMult = (c, it) => Math.max(0.5, +(it?.mult ?? c.mult ?? 4) || 4);
 // objectif du coffre : prix du cadeau en cours × multiplicateur (ou objectif fixe)
-function chGoal(c, cs) {
-  const it = c.items?.[((cs?.k) || 0) % Math.max(1, c.items?.length || 1)], pr = +it?.price || 0;
-  return c.autoGoal !== false && pr > 0 ? Math.max(1, Math.round(pr * itMult(c, it))) : Math.max(1, +c.goal || 1);
+// le coffre contient TOUTES ses surprises : objectif = somme de (prix × multiplicateur) de chacune
+function chGoal(c) {
+  const tot = (c.items || []).reduce((a, it) => a + (+it.price > 0 ? Math.round(it.price * itMult(c, it)) : 0), 0);
+  return c.autoGoal !== false && tot > 0 ? tot : Math.max(1, +c.goal || 1);
 }
 const chShakeAt = (c, goal) => c.autoGoal !== false ? goal * Math.min(100, Math.max(0, +(c.shakePct ?? 75))) / 100 : +c.shakeFrom || 0;
 const chest = c => { c.chest ||= chDefaults(); const d = chDefaults(); for (const k in d) c.chest[k] ??= d[k]; return c.chest; };
@@ -822,8 +824,9 @@ function ChestStage(host) {
     q('.tm span').textContent = mode === 'coins' ? `${fill.toLocaleString('fr-FR')} / ${goal.toLocaleString('fr-FR')} pièces` : '';
     q('.tmr').textContent = tmr != null && ph === 'closed' ? `⏳ ${Math.floor(tmr / 60000)}:${String(Math.floor(tmr / 1000) % 60).padStart(2, '0')}` : '';
     q('.qq').textContent = mode === 'quiz' && ph === 'closed' ? (c.question || 'Trouve la bonne réponse dans le chat !') : '';
-    const items = c.items?.length ? c.items : [{name: 'Surprise', emoji: '🎁'}], cur = items[(cs.k || 0) % items.length];
-    const vz = mode === 'coins' && c.content === 'visible' && ph === 'closed' ? (cur.img ? `<img src="${esc(gimg(cur.img))}" alt="">` : `<div class="em">${esc(cur.emoji || '🎁')}</div>`) : '';
+    const items = c.items?.length ? c.items : [{name: 'Surprise', emoji: '🎁'}];
+    const pic = it => it.img ? `<img src="${esc(gimg(it.img))}" alt="">` : `<div class="em">${esc(it.emoji || '🎁')}</div>`;
+    const vz = mode === 'coins' && c.content === 'visible' && ph === 'closed' ? items.map(pic).join('') : '';
     if (q('.vz').dataset.k !== vz) { q('.vz').dataset.k = vz; q('.vz').innerHTML = vz; }
     let shaking = false;
     if (ph === 'closed') {
@@ -836,9 +839,10 @@ function ChestStage(host) {
     if (key === last) return;
     const was = last; last = key;
     if (ph === 'open') {
-      const it = items[(cs.item || 0) % items.length], w = cs.winner;
-      q('.pz').innerHTML = (it.img ? `<img src="${esc(gimg(it.img))}" alt="">` : `<div class="em">${esc(it.emoji || '🎁')}</div>`) + `<b>${esc(it.name || 'Surprise')}</b>`;
-      q('.wn').innerHTML = w ? `<small>🏆 GAGNANT !</small><b>${esc(w.nick || w.user)}</b><small>${w.answer ? 'a trouvé : ' + esc(w.answer) : 'remporte ' + esc(it.name || 'le coffre')}</small>` : '';
+      const w = cs.winner, names = items.map(i => i.name || 'Surprise').join(' + ');
+      q('.pz').style.setProperty('--n', items.length);
+      q('.pz').innerHTML = `<div class="pics">${items.map(pic).join('')}</div><b>${esc(names)}</b>`;
+      q('.wn').innerHTML = w ? `<small>🏆 GAGNANT !</small><b>${esc(w.nick || w.user)}</b><small>${w.answer ? 'a trouvé : ' + esc(w.answer) : 'remporte le coffre'}</small>` : '';
       el.classList.add('open');
       if (was && !was.startsWith('open')) { burst(); chestSound(c.soundType || 'tresor', c.volume ?? 80); }
     } else { el.classList.remove('open'); setTimeout(() => { if (!el.classList.contains('open')) { q('.pz').innerHTML = ''; q('.wn').innerHTML = ''; } }, 400); }
@@ -984,8 +988,8 @@ function chSave() { persist(); chStage?.update(cfg); chModeUI(); paintChObj(); }
 function chModeUI() {
   const c = chest(cfg), m = c.mode || 'coins', au = c.autoGoal !== false;
   document.querySelectorAll('[data-goal]').forEach(e => e.hidden = e.dataset.goal !== (au ? 'auto' : 'manual'));
-  const it = c.items?.[((st?.chest?.k) || 0) % Math.max(1, c.items?.length || 1)];
-  $('#chGoalTxt').textContent = it && +it.price > 0 ? `Cadeau en cours : ${it.name} à ${(+it.price).toLocaleString('fr-FR')} pièces × ${itMult(c, it)} = objectif de ${chGoal(c, st?.chest).toLocaleString('fr-FR')} pièces.` : 'Ce cadeau n\'a pas de prix (cadeau spécial) : indique son prix dans la liste ci-dessous, sinon l\'objectif fixe est utilisé.';
+  const parts = (c.items || []).filter(i => +i.price > 0).map(i => Math.round(i.price * itMult(c, i))), miss = (c.items || []).some(i => !(+i.price > 0));
+  $('#chGoalTxt').textContent = parts.length ? `Objectif du coffre : ${parts.map(n => n.toLocaleString('fr-FR')).join(' + ')} = ${chGoal(c).toLocaleString('fr-FR')} pièces.${miss ? ' Une surprise sans prix ne compte pas : indique son prix dans la liste.' : ''}` : 'Aucune surprise n\'a de prix : indique-les dans la liste ci-dessous, sinon l\'objectif fixe est utilisé.';
   document.querySelectorAll('[data-for]').forEach(e => e.hidden = e.dataset.for !== m);
   $('#chItemsL').textContent = m === 'coins' && c.content === 'visible' ? 'Cadeaux dans le coffre (visibles)' : 'Surprises dans le coffre';
 }
