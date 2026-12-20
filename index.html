@@ -431,12 +431,15 @@ function popSound() {
 
 /* ---------- Le moteur (un seul par jeu : l'overlay, ou l'éditeur en démo) ---------- */
 function Engine(id, withLive) {
-  let cfg = null, st = null, lastSeq = null, t, stopLive, liveKey = '';
-  const save = () => { clearTimeout(t); t = setTimeout(() => store.set('states', id, st), 200); };
+  // Un seul moteur actif par jeu (« meneur ») : les autres copies de l'overlay ne font que suivre.
+  let cfg = null, st = null, lastSeq = null, t, stopLive, liveKey = '', lead = false;
+  const me = uid(), STALE = 40000;
+  const save = () => { if (!lead) return; clearTimeout(t); t = setTimeout(() => store.set('states', id, st), 200); };
+  const freshOther = s => s?.leader && s.leader.id !== me && Date.now() - s.leader.at < STALE;
   const left = () => cfg.balloons.filter(b => !st.popped[b.id]);
   const cost = b => Math.max(1, Math.round(Math.max(0, +(cfg.rules.mult ?? 4) || 0) * Math.max(0, +b.price || 0)));
   function gift(g) {
-    if (!cfg || !st) return;
+    if (!cfg || !st || !lead) return;
     const r = cfg.rules, given = Math.floor(+g.coins || 0);
     if (given < (r.minCoins || 1)) return;
     let coins = given, t;
@@ -453,32 +456,46 @@ function Engine(id, withLive) {
     }
     st.winners = st.winners.slice(0, 300);
     const cleared = !left().length;
-    st.ev = {n: (st.ev?.n || 0) + 1, kind: 'gift', user: g.user, nick: g.nick, coins: given, giftName: g.giftName || '', pops: pops.map(b => b.id), cleared};
+    st.ev = {n: (st.ev?.n || 0) + 1, id: uid(), kind: 'gift', user: g.user, nick: g.nick, coins: given, giftName: g.giftName || '', pops: pops.map(b => b.id), cleared};
     save();
     if (cleared && pops.length && r.autoReset) setTimeout(reset, Math.max(3, +r.resetDelay || 10) * 1000);
   }
-  function reset() { if (!st) return; st.popped = {}; st.fill = 0; st.round++; st.ev = {n: (st.ev?.n || 0) + 1, kind: 'reset'}; save(); }
+  function reset() { if (!st) return; st.popped = {}; st.fill = 0; st.round++; st.ev = {n: (st.ev?.n || 0) + 1, id: uid(), kind: 'reset'}; save(); }
   function status(s) { if (!st) return; st.conn = {s, u: cfg?.username}; save(); }
   function live() {
     if (!withLive || !cfg) return;
+    if (!lead) { stopLive?.(); stopLive = null; liveKey = ''; return; }
     const k = cfg.username + '|' + (cfg.eulerKey || '');
     if (k === liveKey) return;
     liveKey = k; stopLive?.();
     stopLive = cfg.username ? connectLive(cfg.username, cfg.eulerKey, gift, status) : null;
   }
-  store.get('states', id).then(s => { st = s || newState(); st.lastSeen = Date.now(); save(); });
+  function beat() {
+    if (!st) return;
+    if (!lead && freshOther(st)) return;
+    lead = true; st.leader = {id: me, at: Date.now()}; st.lastSeen = Date.now(); save(); live();
+  }
+  store.get('states', id).then(s => { st = s || newState(); beat(); });
+  store.watch('states', id, s => {
+    if (!s || !st) return;
+    if (freshOther(s)) { // une autre copie mène : on la suit et on arrête tout
+      if (lead) { lead = false; clearTimeout(t); live(); }
+      st = s;
+    }
+  });
   store.watch('vaults', id, c => { if (c) { cfg = c; live(); } });
   store.watch('cmds', id, d => {
     const list = d?.list || [];
     if (lastSeq === null) { lastSeq = Math.max(0, ...list.map(x => x.seq)); return; }
     for (const x of list.filter(x => x.seq > lastSeq).sort((a, b) => a.seq - b.seq)) {
       lastSeq = x.seq;
+      if (!lead) continue;
       if (x.type === 'gift') gift(x.payload);
       else if (x.type === 'reset') reset();
       else if (x.type === 'clearWinners' && st) { st.winners = []; save(); }
     }
   });
-  setInterval(() => { if (st) { st.lastSeen = Date.now(); save(); } }, 20000);
+  setInterval(beat, 15000);
 }
 
 /* ---------- La scène (overlay et aperçu) ---------- */
@@ -487,6 +504,7 @@ function Stage(host) {
   host.innerHTML = '<div class="stage"><div class="tt"><b></b><span></span></div><div class="chip"></div><div class="field"></div><div class="feed"></div><div class="toast"></div><div class="banner"></div></div>';
   const stage = host.firstChild, q = s => stage.querySelector(s);
   let cfg, st, lastN = null, sig = '';
+  const played = new Set();
   new ResizeObserver(() => { const s = Math.min(host.clientWidth / 1920, host.clientHeight / 1080); stage.style.transform = `translate(${(host.clientWidth - 1920 * s) / 2}px,${(host.clientHeight - 1080 * s) / 2}px) scale(${s})`; }).observe(host);
   function draw() {
     const r = cfg.rules;
@@ -541,9 +559,10 @@ function Stage(host) {
       if (c) cfg = c; if (s) st = s;
       if (!cfg || !st) return;
       draw();
-      const n = st.ev?.n || 0;
-      if (lastN !== null && n !== lastN && st.ev) play(st.ev);
-      lastN = n;
+      const ev = st.ev, key = ev?.id || 'n' + (ev?.n || 0);
+      if (lastN === null) played.add(key);
+      else if (ev && !played.has(key)) { played.add(key); play(ev); }
+      lastN = 1;
     }
   };
 }
